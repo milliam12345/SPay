@@ -6,6 +6,7 @@ import com.example.spay_backend.core.util.location.EDistrictState;
 import com.example.spay_backend.core.util.location.EProvinceState;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.ObjectNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,9 +18,12 @@ import java.util.UUID;
 public class UsersServiceImpl implements IUsersService {
 
     private final IUsersRepository usersRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public Users userSave(Users theUser) {
+
+        theUser.setPassword(passwordEncoder.encode(theUser.getPassword()));
         return usersRepository.save(theUser);
     }
 
@@ -42,6 +46,9 @@ public class UsersServiceImpl implements IUsersService {
             existingUser.setRole(theUser.getRole());
             existingUser.setPhoneNumber(theUser.getPhoneNumber());
             existingUser.setLocation(theUser.getLocation());
+            if (theUser.getPassword() != null &&  !theUser.getPassword().isEmpty()) {
+                existingUser.setPassword(passwordEncoder.encode(theUser.getPassword()));
+            }
             return usersRepository.save(existingUser);
         }
         throw new ObjectNotFoundException(Users.class,"USER NOT FOUND");
