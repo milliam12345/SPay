@@ -9,6 +9,7 @@ public interface IServicesService {
     Services serviceSave(Services theServices);
     Services serviceUpdate(Services theServices);
     Services serviceDelete(Services theServices);
+    long countServicesByActive(Boolean active);
     Services findServicesByIdAndActive(UUID theId, Boolean active);
     List<Services> findAllServicesByActive(Boolean active);
 }

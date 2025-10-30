@@ -2,14 +2,19 @@ package com.example.spay_backend.controller.location;
 
 import com.example.spay_backend.core.location.model.Location;
 import com.example.spay_backend.core.location.service.ILocationService;
+import com.example.spay_backend.core.util.location.EDistrictState;
+import com.example.spay_backend.core.util.location.EProvinceState;
+import com.example.spay_backend.core.util.location.ESectorState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequiredArgsConstructor
@@ -91,4 +96,24 @@ public class LocationController {
             return ResponseEntity.badRequest().body(" Error: " + ex.getMessage());
         }
     }
+
+
+    @GetMapping("/districts-by-province")
+    @ResponseBody
+    public List<EDistrictState> getDistrictsByProvince(@RequestParam EProvinceState province) {
+        return Arrays.stream(EDistrictState.values())
+                .filter(d -> d.getProvince() == province)
+                .collect(Collectors.toList());
+    }
+
+
+    @GetMapping("/sector-by-district")
+    @ResponseBody
+    public List<ESectorState> getSectorByDistrict(@RequestParam EDistrictState district) {
+        return Arrays.stream(ESectorState.values())
+                .filter(d -> d.getDistrict() == district)
+                .collect(Collectors.toList());
+    }
+
+
 }

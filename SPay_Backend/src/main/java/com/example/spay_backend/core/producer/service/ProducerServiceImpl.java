@@ -63,5 +63,10 @@ public class ProducerServiceImpl implements IProducerService {
         return producerRepository.findAllServicesForProducer(ProducerId,Boolean.TRUE);
     }
 
+    @Override
+    public long countAllLocationByState(Boolean state) {
+        return  producerRepository.countAllByActive(state);
+    }
+
 
 }

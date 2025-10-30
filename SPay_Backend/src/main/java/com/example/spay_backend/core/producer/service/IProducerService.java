@@ -13,4 +13,5 @@ public interface IProducerService {
     Producer findProducerById(UUID theProducerId);
     List<Producer>findAllProducers(Boolean state);
     List<Services>findAllServiceProducer(UUID ProducerId,Boolean state);
+    long countAllLocationByState(Boolean state);
 }

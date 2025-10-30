@@ -13,5 +13,6 @@ import java.util.UUID;
 public interface ILocationRepository extends JpaRepository<Location, UUID> {
     Optional<Location> findLocationByIdAndActive(UUID id, Boolean active);
     List<Location> findAllByActive(Boolean active);
+    long countAllByActive(Boolean active);
 
 }

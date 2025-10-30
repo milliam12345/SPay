@@ -56,4 +56,9 @@ public class LocationServiceImpl implements ILocationService{
     public List<Location> findAllLocationByState(Boolean state) {
         return locationRepository.findAllByActive(Boolean.TRUE);
     }
+
+    @Override
+    public long countAllLocationByState(Boolean state) {
+        return locationRepository.countAllByActive(Boolean.TRUE);
+    }
 }

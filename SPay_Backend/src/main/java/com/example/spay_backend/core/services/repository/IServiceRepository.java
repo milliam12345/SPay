@@ -12,4 +12,5 @@ import java.util.UUID;
 public interface IServiceRepository extends JpaRepository<Services, UUID> {
     Optional<Services> findServicesByIdAndActive(UUID theId, Boolean active);
     List<Services> findAllServicesByActive(Boolean active);
+    long countServicesByActive(Boolean active);
 }

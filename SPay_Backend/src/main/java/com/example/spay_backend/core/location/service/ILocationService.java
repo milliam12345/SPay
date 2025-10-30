@@ -12,4 +12,5 @@ public interface ILocationService {
     Location locationDelete(Location theLocation);
     Location findLocationById(UUID theLocationId);
     List<Location> findAllLocationByState(Boolean state);
+    long countAllLocationByState(Boolean state);
 }

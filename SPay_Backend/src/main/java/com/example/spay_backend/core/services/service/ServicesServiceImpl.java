@@ -43,6 +43,11 @@ public class ServicesServiceImpl implements IServicesService {
     }
 
     @Override
+    public long countServicesByActive(Boolean active) {
+        return serviceRepository.countServicesByActive(Boolean.TRUE);
+    }
+
+    @Override
     public Services findServicesByIdAndActive(UUID theId, Boolean active) {
         Services theServices = serviceRepository.findServicesByIdAndActive(theId, Boolean.TRUE)
                 .orElseThrow( () -> new ObjectNotFoundException(Services.class, "SERVICE NOT FOUND"));
