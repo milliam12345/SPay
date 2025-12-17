@@ -1,0 +1,190 @@
+import { useState } from "react";
+import PageBreadcrumb from "../../components/common/PageBreadCrumb";
+import ComponentCard from "../../components/common/ComponentCard";
+import PageMeta from "../../components/common/PageMeta";
+import BasicTableOne, { Column } from "../../components/tables/BasicTables/BasicTableOne";
+import { Button } from "../../components/ui/button";
+import { Users } from "../../types";
+import Badge from "../../components/ui/badge/Badge";
+import { useNavigate } from "react-router";
+
+const initialUsersData: Users[] = [
+  {
+    id: 1,
+    names: "Admin User",
+    role: "ADMIN",
+    email: "admin@spay.com",
+    phoneNumber: "0788888888",
+    location: {
+      provinceState: "Kigali",
+      districtState: "Gasabo",
+      sectorState: "Kacyiru",
+      cell: "Kamatamu",
+      village: "Kanserege"
+    }
+  },
+  {
+    id: 2,
+    names: "Normal User",
+    role: "USER",
+    email: "user@spay.com",
+    phoneNumber: "0780000000",
+    location: {
+      provinceState: "North",
+      districtState: "Musanze",
+      sectorState: "Muhoza",
+      cell: "Kigombe",
+      village: "Ruhengeri"
+    }
+  },
+];
+
+export default function UsersPage() {
+  const navigate = useNavigate();
+  const [data, setData] = useState<Users[]>(initialUsersData);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
+
+  const filteredData = data.filter((item) =>
+    item.names.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    item.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const paginatedData = filteredData.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  const handlePageChange = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
+  const handleItemsPerPageChange = (newValue: number) => {
+    setItemsPerPage(newValue);
+    setCurrentPage(1);
+  };
+
+  const handleAdd = () => {
+    navigate("/users/add");
+  };
+
+  const handleEdit = (item: Users) => {
+    navigate(`/users/edit/${item.id}`);
+  };
+
+  const handleDelete = (item: Users) => {
+    if (confirm("Are you sure?")) {
+      setData(data.filter((d) => d.id !== item.id));
+    }
+  };
+
+  const showingStart = (currentPage - 1) * itemsPerPage + 1;
+  const showingEnd = Math.min(currentPage * itemsPerPage, filteredData.length);
+
+  const columns: Column<Users>[] = [
+    {
+      header: "Name",
+      accessorKey: "names",
+      render: (item) => (
+        <span className="block font-medium text-gray-800 text-theme-sm dark:text-white/90">
+          {item.names}
+        </span>
+      ),
+    },
+    {
+      header: "Email",
+      accessorKey: "email",
+      render: (item) => (
+        <span className="text-gray-500 text-theme-sm dark:text-gray-400">
+          {item.email}
+        </span>
+      ),
+    },
+    {
+      header: "Phone",
+      accessorKey: "phoneNumber",
+      render: (item) => (
+        <span className="text-gray-500 text-theme-sm dark:text-gray-400">
+          {item.phoneNumber}
+        </span>
+      ),
+    },
+    {
+      header: "Role",
+      accessorKey: "role",
+      render: (item) => (
+        <Badge
+          size="sm"
+          color={item.role === "ADMIN" ? "primary" : "success"}
+        >
+          {item.role}
+        </Badge>
+      )
+    },
+    {
+      header: "Location",
+      render: (item) => (
+        <span className="text-gray-500 text-theme-sm dark:text-gray-400">
+          {item.location?.districtState} - {item.location?.sectorState}
+        </span>
+      )
+    }
+  ];
+
+  return (
+    <>
+      <PageMeta
+        title="Users List | SPay"
+        description="Users List page for SPay"
+      />
+      <PageBreadcrumb pageTitle="Users List" />
+      <div className="space-y-6">
+        <ComponentCard title="Users">
+          <div className="p-5 border-b border-gray-100 dark:border-white/[0.05] flex flex-col sm:flex-row gap-4 sm:gap-0 sm:justify-between sm:items-center">
+            <div className="relative w-full sm:w-64">
+              <input
+                type="text"
+                placeholder="Search..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full px-4 py-2 pl-10 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-white/[0.03] dark:border-white/[0.05] dark:text-white"
+              />
+              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                🔍
+              </span>
+            </div>
+            <div className="flex items-center gap-4 flex-wrap">
+              <Button
+                onClick={handleAdd}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              >
+                Add New
+              </Button>
+            </div>
+          </div>
+          <BasicTableOne
+            data={paginatedData}
+            columns={columns}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            itemsPerPage={itemsPerPage}
+            onItemsPerPageChange={handleItemsPerPageChange}
+          />
+          <div className="p-5 text-gray-500 text-theme-xs dark:text-gray-400 text-center">
+            Showing {showingStart} to {showingEnd} of {filteredData.length} results
+          </div>
+        </ComponentCard>
+      </div>
+    </>
+  );
+}

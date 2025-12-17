@@ -7,6 +7,8 @@ import com.example.spay_backend.core.payment.repository.IPaymentRepository;
 import com.example.spay_backend.core.util.payment.EPayment;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.ObjectNotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
@@ -72,8 +74,8 @@ public class PaymentServiceImpl implements IPaymentService {
     }
 
     @Override
-    public List<Payment> findPaymentByActive(Boolean active) {
-        return paymentRepository.findPaymentByActive(active, Sort.by(Sort.Direction.DESC, "paymentDate"));
+    public Page<Payment> findPaymentByActive(Boolean active, Pageable pageable) {
+        return paymentRepository.findPaymentByActive(active, pageable);
     }
 
     @Override
@@ -103,7 +105,7 @@ public class PaymentServiceImpl implements IPaymentService {
 
     @Override
     public List<Payment> findAllByServices_IdAndState(UUID servicesId, Boolean active) {
-        return paymentRepository.findAllByServices_IdAndActive(servicesId, Boolean.TRUE);
+        return paymentRepository.findAllByServices_IdAndActive(servicesId, Boolean.TRUE, Sort.by(Sort.Direction.DESC, "paymentDate"));
     }
 
     @Override

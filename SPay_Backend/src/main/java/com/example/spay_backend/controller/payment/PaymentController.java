@@ -5,6 +5,8 @@ import com.example.spay_backend.core.invoice.service.IInvoiceService;
 import com.example.spay_backend.core.payment.model.Payment;
 import com.example.spay_backend.core.payment.service.IPaymentService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,9 +25,9 @@ public class PaymentController {
     public final IInvoiceService invoiceService;
 
     @GetMapping("/all")
-    public ResponseEntity<List<Payment>> getAllPayment() {
+    public ResponseEntity<Page<Payment>> getAllPayment(Pageable pageable) {
         try {
-            List<Payment> paymentList = paymentService.findPaymentByActive(Boolean.TRUE);
+            Page<Payment> paymentList = paymentService.findPaymentByActive(Boolean.TRUE, pageable);
             return ResponseEntity.ok(paymentList);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();

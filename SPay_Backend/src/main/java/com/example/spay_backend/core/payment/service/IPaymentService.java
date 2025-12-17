@@ -2,6 +2,8 @@ package com.example.spay_backend.core.payment.service;
 
 import com.example.spay_backend.core.payment.model.Payment;
 import com.example.spay_backend.core.util.payment.EPayment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -14,7 +16,7 @@ public interface IPaymentService {
     Payment paymentUpdate(Payment thePayment);
     Payment paymentDelete(Payment thePayment);
     Payment findPaymentByIdAndActive(UUID id, Boolean active);
-    List<Payment> findPaymentByActive(Boolean active);
+    Page<Payment> findPaymentByActive(Boolean active, Pageable pageable);
     long countAllLocationByState(Boolean state);
     List<Payment> findAllByPaymentStatusAndState(EPayment paymentStatus, Boolean state);
     List<Payment> findAllByStateAndPaymentStatusAndDate(Boolean active, EPayment paymentStatus, Date start, Date end );

@@ -1,0 +1,85 @@
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import PageMeta from "../../components/common/PageMeta";
+import GridShape from "../../components/common/GridShape";
+import { Button } from "../../components/ui/button";
+
+export default function ForgotPassword() {
+    const [email, setEmail] = useState("");
+    const navigate = useNavigate();
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        console.log("Forgot Password email:", email); 
+        navigate("/auth/otp", { state: { flow: "reset-password", email } });
+    };
+
+    return (
+        <>
+            <PageMeta
+                title="Forgot Password | SPay"
+                description="Forgot Password Page"
+            />
+            <div className="relative p-6 bg-white z-1 dark:bg-gray-900 sm:p-0">
+                <div className="relative flex flex-col justify-center w-full h-screen lg:flex-row dark:bg-gray-900 sm:p-0">
+
+                    {/* Form Section */}
+                    <div className="flex items-center justify-center w-full px-4 lg:w-1/2 sm:px-6 lg:px-8">
+                        <div className="w-full max-w-sm">
+                            <div className="mb-8">
+                                <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+                                    Forgot Password
+                                </h1>
+                                <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                                    Enter your email address to receive a verification code.
+                                </p>
+                            </div>
+
+                            <form onSubmit={handleSubmit} className="space-y-6">
+                                <div>
+                                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        Email Address
+                                    </label>
+                                    <div className="mt-1">
+                                        <input
+                                            id="email"
+                                            name="email"
+                                            type="email"
+                                            autoComplete="email"
+                                            required
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-white/[0.03] dark:border-white/[0.05] dark:text-white"
+                                            placeholder="Enter your email"
+                                        />
+                                    </div>
+                                </div>
+
+                                <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg">
+                                    Send OTP
+                                </Button>
+
+                                <div className="text-center">
+                                    <Link to="/signin" className="text-sm text-blue-600 hover:text-blue-500 font-medium">
+                                        Back to Sign In
+                                    </Link>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    {/* Image Section */}
+                    <div
+                        className="items-center hidden w-full h-full lg:w-1/2 lg:grid bg-cover bg-center bg-no-repeat relative"
+                        style={{ backgroundImage: "url('/images/bk.jpeg')" }}
+                    >
+                        <div className="absolute inset-0 bg-black/20"></div> 
+                        <div className="relative flex items-center justify-center z-1">
+                            <GridShape />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </>
+    );
+}

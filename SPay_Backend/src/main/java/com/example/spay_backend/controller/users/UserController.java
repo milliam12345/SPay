@@ -2,16 +2,19 @@ package com.example.spay_backend.controller.users;
 
 import com.example.spay_backend.core.users.model.Users;
 import com.example.spay_backend.core.users.service.IUsersService;
+import com.example.spay_backend.core.users.service.UserDetailsImpl;
 import com.example.spay_backend.core.util.location.EDistrictState;
 import com.example.spay_backend.core.util.location.EProvinceState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,12 +36,21 @@ public class UserController {
     @PostMapping("/register")
     public ResponseEntity<?> registerUsers(@RequestBody Users  theUsers){
         try{
-            if(!Objects.isNull(theUsers)){
-                Users userSave  = usersService.userSave(theUsers);
-                return ResponseEntity.ok(userSave);
-            }else{
-                return ResponseEntity.badRequest().body("Invalid Users Data");
-            }
+            //Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+           // Object principal = authentication.getPrincipal();
+
+           // if(principal instanceof UserDetailsImpl userDetails) {
+               // boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+                if (!Objects.isNull(theUsers)) {
+                    Users userSave = usersService.userSave(theUsers);
+                    return ResponseEntity.ok(userSave);
+                } else {
+                    return ResponseEntity.badRequest().body("Invalid Users Data");
+                }
+            //}else {
+                //return ResponseEntity.badRequest().body("FORBIDDEN");
+           // }
         }catch (Exception ex){
             return ResponseEntity.badRequest().body(" Error: " + ex.getMessage());
         }
