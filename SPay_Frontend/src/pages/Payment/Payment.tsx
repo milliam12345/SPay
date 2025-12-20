@@ -8,6 +8,7 @@ import { Payment } from "../../types";
 import Badge from "../../components/ui/badge/Badge";
 import { useNavigate } from "react-router";
 import paymentService from "../ServicesImpl/paymentService";
+import producerService from "../ServicesImpl/producerService";  
 
 interface PaymentPageProps {
   hideActions?: boolean;
@@ -119,14 +120,14 @@ export default function PaymentPage({ hideActions, hideAddButton, startDate, end
         </span>
       ),
     },
-    // {
-    //   header: "Producer",
-    //   render: (item) => (
-    //     <span className="text-gray-500 text-theme-sm dark:text-gray-400">
-    //       {item.producer?.names}
-    //     </span>
-    //   ),
-    // },
+    {
+      header: "Nbr Services",
+      render: (item) => (
+        <span className="text-gray-500 text-theme-sm dark:text-gray-400">
+          {item.nbrServices}
+        </span>
+      ),
+    },
     {
       header: "Amount",
       accessorKey: "amount",
@@ -143,9 +144,9 @@ export default function PaymentPage({ hideActions, hideAddButton, startDate, end
         <Badge
           size="sm"
           color={
-            item.paymentStatus === "COMPLETED"
+            item.paymentStatus === "PAID"
               ? "success"
-              : item.paymentStatus === "PENDING"
+              : item.paymentStatus === "UNPAID"
                 ? "warning"
                 : "error"
           }

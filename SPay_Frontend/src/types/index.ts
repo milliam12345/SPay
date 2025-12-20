@@ -1,7 +1,7 @@
 export type EProvinceState = string;  
 export type EDistrictState = string;  
 export type ESectorState = string;  
-export type EPayment = "PENDING" | "COMPLETED" | "FAILED"; 
+export type EPayment = "PAID" | "UNPAID" | "CANCELED"; 
 export type ERole = "ADMIN" | "MANAGER" | "ACCOUNTANT"; 
 
 export interface Location {
@@ -34,6 +34,7 @@ export interface Payment {
   clientPhoneNumber: string;
   producer: Producer;
   services: Services;
+  nbrServices: number;
   amount: number;
   paymentStatus: EPayment;
   paymentDate: string; 

@@ -23,6 +23,10 @@ const paymentService = {
         const response = await api.delete(`/payment/delete/${id}`);
         return response.data;
     },  
+    getServicesByProducerId : async (producerId: string): Promise<any> => {
+        const response = await api.get(`/producer/service/${producerId}`);
+        return response.data;
+    },
     
 };  
 export default paymentService;
