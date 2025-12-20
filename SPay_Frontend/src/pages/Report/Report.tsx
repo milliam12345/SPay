@@ -9,56 +9,87 @@ import ServicesPage from "../Services/Services";
 import ComponentCard from "../../components/common/ComponentCard";
 import { Button } from "../../components/ui/button";
 import reportService from "../ServicesImpl/reportService";
-import { Services, Producer } from "../../types";  
-import html2pdf from 'html2pdf.js'; // Assuming html2pdf.js is installed: npm install html2pdf.js
+import { Services, Producer } from "../../types";
+import html2pdf from 'html2pdf.js';
 
 type Category = "Producer" | "Service" | "Payment";
 
+const getWeekAgo = (): string => {
+  const d = new Date();
+  d.setDate(d.getDate() - 6); // 7-day range
+  return d.toISOString().split('T')[0];
+};
+
+const getToday = (): string => {
+  return new Date().toISOString().split('T')[0];
+};
+
 export default function Report() {
   const [selectedCategory, setSelectedCategory] = useState<Category>("Payment");
-  const [selectedStartDate, setSelectedStartDate] = useState("");
-  const [selectedEndDate, setSelectedEndDate] = useState("");
+  const [selectedStartDate, setSelectedStartDate] = useState(getWeekAgo());
+  const [selectedEndDate, setSelectedEndDate] = useState(getToday());
   const [appliedCategory, setAppliedCategory] = useState<Category>("Payment");
-  const [appliedStartDate, setAppliedStartDate] = useState("");
-  const [appliedEndDate, setAppliedEndDate] = useState("");
-  const [earnings, setEarnings] = useState(400000);
-  const [servicesCount, setServicesCount] = useState(3);
-  const [producersCount, setProducersCount] = useState(10);
-  const [salesData, setSalesData] = useState([168, 385, 201, 298, 187, 195, 291]);
-  const [loading, setLoading] = useState(false);
+  const [appliedStartDate, setAppliedStartDate] = useState(getWeekAgo());
+  const [appliedEndDate, setAppliedEndDate] = useState(getToday());
+  const [earnings, setEarnings] = useState(0);
+  const [servicesCount, setServicesCount] = useState(0);
+  const [producersCount, setProducersCount] = useState(0);
+  const [salesData, setSalesData] = useState<number[]>([]);
+  const [chartCategories, setChartCategories] = useState([
+    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+  ]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const reportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchReportData = async () => {
       if (!appliedStartDate || !appliedEndDate) {
-        return; // Skip fetch if no dates applied, keep initial values
+        setLoading(false);
+        return;
       }
-
       try {
         setLoading(true);
-        const start = new Date(appliedStartDate);
-        const end = new Date(appliedEndDate);
+        setError(null);
         const [salesRes, amountRes, serviceRes, producerRes] = await Promise.all([
-          reportService.sumSalesByDateRange(start, end),
-          reportService.sumAmountByDateRange(start, end),
-          reportService.findServiceReportDate(start, end),
-          reportService.findProducerReportDate(start, end),
+          reportService.sumSalesByDateRange(appliedStartDate, appliedEndDate),
+          reportService.sumAmountByDateRange(appliedStartDate, appliedEndDate),
+          reportService.findServiceReportDate(appliedStartDate, appliedEndDate),
+          reportService.findProducerReportDate(appliedStartDate, appliedEndDate),
         ]);
 
-        // Assuming sumSalesByDateRange returns List<Object[]> like [[date, amount], ...]
-        setSalesData(salesRes.map((item: any[]) => Number(item[1] || 0)));
+        // Handle sales data and dynamic categories
+        let newSalesData: number[] = [];
+        let newCategories: string[] = [];
+        if (Array.isArray(salesRes) && salesRes.length > 0) {
+          newCategories = salesRes
+            .filter((item: any[]) => item && item.length >= 2 && item[0])
+            .map((item: any[]) => {
+              // item[0] is likely a Date object or string from FUNCTION('DATE', ...)
+              const date = new Date(item[0]);
+              return date.toLocaleDateString('en-US', { weekday: 'long' });
+            });
+          newSalesData = salesRes
+            .filter((item: any[]) => item && item.length >= 2)
+            .map((item: any[]) => Number(item[1]) || 0);
+        }
+        // Fallback if no data
+        if (newCategories.length === 0) {
+          newCategories = chartCategories;
+          newSalesData = new Array(7).fill(0);
+        }
+        setSalesData(newSalesData);
+        setChartCategories(newCategories);
 
-        // Assuming sumAmountByDateRange returns double
-        setEarnings(amountRes || 0);
+        // Handle earnings
+        setEarnings(Number(amountRes) || 0);
 
-        // Assuming findServiceReportDate returns List<Object[]> grouped by service, length = unique services
-        setServicesCount(serviceRes?.length || 0);
-
-        // Assuming findProducerReportDate returns List<Object[]> grouped by producer, length = unique producers
-        setProducersCount(producerRes?.length || 0);
-      } catch (error) {
-        console.error("Error fetching report data:", error);
-        // Keep current values on error
+        // Handle counts
+        setServicesCount(Array.isArray(serviceRes) ? serviceRes.length : 0);
+        setProducersCount(Array.isArray(producerRes) ? producerRes.length : 0);
+      } catch (err) {
+        console.error("Error fetching report data:", err);
+        setError("Failed to load report data. Please check the date range and try again.");
       } finally {
         setLoading(false);
       }
@@ -68,16 +99,21 @@ export default function Report() {
   }, [appliedStartDate, appliedEndDate]);
 
   const handleFilter = () => {
+    if (selectedStartDate > selectedEndDate) {
+      setError("Start date must be before end date.");
+      return;
+    }
     setAppliedCategory(selectedCategory);
     setAppliedStartDate(selectedStartDate);
     setAppliedEndDate(selectedEndDate);
+    setError(null);
   };
 
   const handleDownloadPDF = () => {
-    if (reportRef.current) {
+    if (reportRef.current && appliedStartDate && appliedEndDate) {
       const opt = {
         margin: 1,
-        filename: `${appliedCategory}_Report_${new Date().toISOString().split('T')[0]}.pdf`,
+        filename: `${appliedCategory}_Report_${appliedStartDate}_to_${appliedEndDate}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2 },
         jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
@@ -87,20 +123,25 @@ export default function Report() {
   };
 
   const renderTable = () => {
+    const props = { hideActions: true, hideAddButton: true, startDate: appliedStartDate, endDate: appliedEndDate };
     switch (appliedCategory) {
       case "Producer":
-        return <ProducerPage hideActions hideAddButton startDate={appliedStartDate} endDate={appliedEndDate} />;
+        return <ProducerPage {...props} />;
       case "Service":
-        return <ServicesPage hideActions hideAddButton startDate={appliedStartDate} endDate={appliedEndDate} />;
+        return <ServicesPage {...props} />;
       case "Payment":
-        return <PaymentPage hideActions hideAddButton startDate={appliedStartDate} endDate={appliedEndDate} />;
+        return <PaymentPage {...props} />;
       default:
-        return <PaymentPage hideActions hideAddButton startDate={appliedStartDate} endDate={appliedEndDate} />;
+        return <PaymentPage {...props} />;
     }
   };
 
   if (loading) {
     return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
+
+  if (error) {
+    return <div className="flex items-center justify-center h-64 text-red-500">{error}</div>;
   }
 
   return (
@@ -115,12 +156,11 @@ export default function Report() {
           <div className="col-span-12 xl:col-span-8">
             <MonthlySalesChart
               title="Sales"
-              categories={[
-                "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
-              ]}
+              categories={chartCategories}
               series={[
                 { name: "Sales", data: salesData },
-              ]} />
+              ]}
+            />
           </div>
           <div className="col-span-12 xl:col-span-4">
             <MonthlyTarget
@@ -159,6 +199,7 @@ export default function Report() {
                 type="date"
                 value={selectedStartDate}
                 onChange={(e) => setSelectedStartDate(e.target.value)}
+                max={selectedEndDate || getToday()}
                 className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-white/[0.03] dark:border-white/[0.05] dark:text-white"
               />
             </div>
@@ -168,6 +209,7 @@ export default function Report() {
                 type="date"
                 value={selectedEndDate}
                 onChange={(e) => setSelectedEndDate(e.target.value)}
+                min={selectedStartDate || getWeekAgo()}
                 className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-white/[0.03] dark:border-white/[0.05] dark:text-white"
               />
             </div>
@@ -175,8 +217,8 @@ export default function Report() {
               <Button onClick={handleFilter} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white">
                 Filter
               </Button>
-              <Button 
-                onClick={handleDownloadPDF} 
+              <Button
+                onClick={handleDownloadPDF}
                 className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white"
                 disabled={!appliedStartDate || !appliedEndDate}
               >
@@ -184,9 +226,10 @@ export default function Report() {
               </Button>
             </div>
           </div>
+          {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
         </div>
         <div ref={reportRef}>
-          <ComponentCard title={`${appliedCategory} Report`}>
+          <ComponentCard title={`${appliedCategory} Report (${appliedStartDate} to ${appliedEndDate})`}>
             {renderTable()}
           </ComponentCard>
         </div>
