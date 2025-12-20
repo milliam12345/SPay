@@ -1,21 +1,25 @@
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import ComponentCard from "../../components/common/ComponentCard";
 import Input from "../../components/form/input/InputField";
 import Label from "../../components/form/Label";
 import Button from "../../components/ui/button/Button";
+import producerService from "../ServicesImpl/producerService";
+
 
 export default function AddProducer() {
+  const navigate = useNavigate();
   const [names, setNames] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-
   const [namesError, setNamesError] = useState(false);
   const [emailError, setEmailError] = useState(false);
   const [phoneError, setPhoneError] = useState(false);
-
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const validateNames = (value: string) => {
     setNamesError(value.trim().length === 0);
@@ -31,12 +35,25 @@ export default function AddProducer() {
     setPhoneError(!isValid);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (namesError || emailError || phoneError || !names || !email || !phone) {
+      setError("Please fix the errors in the form");
       return;
     }
-    setSaved(true);
-    console.log({ names, email, phone });
+    try {
+      setSaving(true);
+      setError(null);
+      setSaved(false);
+      const producerData = { names: names.trim(), email: email.trim(), phoneNumber: phone.trim() };
+      await producerService.createProducer(producerData);
+      setSaved(true); 
+      setTimeout(() => navigate("/producer"), 1500);
+    } catch (err) {
+      setError("Failed to save producer");
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const isFormValid = !namesError && !emailError && !phoneError && names !== "" && email !== "" && phone !== "";
@@ -54,6 +71,7 @@ export default function AddProducer() {
             title="Add Producer"
             desc="Fill in the producer details below"
           >
+            {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
             <div className="space-y-5 sm:space-y-6">
               <div>
                 <Label>Names</Label>
@@ -65,12 +83,12 @@ export default function AddProducer() {
                     setNames(e.target.value);
                     validateNames(e.target.value);
                     setSaved(false);
+                    setError(null);
                   }}
                   placeholder="Enter producer names"
                   hint={namesError ? "Name is required." : ""}
                 />
               </div>
-
               <div>
                 <Label>Email</Label>
                 <Input
@@ -81,12 +99,12 @@ export default function AddProducer() {
                     setEmail(e.target.value);
                     validateEmail(e.target.value);
                     setSaved(false);
+                    setError(null);
                   }}
                   placeholder="Enter producer email"
                   hint={emailError ? "Enter a valid email." : ""}
                 />
               </div>
-
               <div>
                 <Label>Phone Number</Label>
                 <Input
@@ -97,23 +115,22 @@ export default function AddProducer() {
                     setPhone(e.target.value);
                     validatePhone(e.target.value);
                     setSaved(false);
+                    setError(null);
                   }}
                   placeholder="Enter phone number"
                   hint={phoneError ? "Enter a valid phone number (10 digits)." : ""}
                 />
               </div>
-
               <div className="pt-4">
                 <Button
                   onClick={handleSave}
-                  disabled={!isFormValid}
+                  disabled={!isFormValid || saving}
                   variant="primary"
                   size="md"
                   fullWidth
                 >
-                  Save Producer
+                  {saving ? "Saving..." : "Save Producer"}
                 </Button>
-
                 {saved && (
                   <p className="text-green-600 text-sm mt-2">
                     Producer saved successfully!

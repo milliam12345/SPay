@@ -3,15 +3,26 @@ import { Link, useNavigate } from "react-router";
 import PageMeta from "../../components/common/PageMeta";
 import GridShape from "../../components/common/GridShape";
 import { Button } from "../../components/ui/button";
+import authServic from "../ServicesImpl/authService";
 
 export default function ForgotPassword() {
     const [email, setEmail] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log("Forgot Password email:", email); 
-        navigate("/auth/otp", { state: { flow: "reset-password", email } });
+        setLoading(true);
+        try {
+            await authServic.forgotPassword(email);
+            navigate("/auth/otp", { state: { flow: "reset-password", email } });
+        } catch (err: any) {
+            setError("Email not found.");
+            console.error("Error sending OTP:", err);
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -56,8 +67,13 @@ export default function ForgotPassword() {
                                 </div>
 
                                 <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg">
-                                    Send OTP
+                                    {loading ? "Sending OTP..." : "Send OTP"}
                                 </Button>
+                                {error && (
+                                    <p className="text-red-600 text-sm mt-2 text-center">
+                                        {error}
+                                    </p>
+                                )}
 
                                 <div className="text-center">
                                     <Link to="/signin" className="text-sm text-blue-600 hover:text-blue-500 font-medium">
@@ -73,7 +89,7 @@ export default function ForgotPassword() {
                         className="items-center hidden w-full h-full lg:w-1/2 lg:grid bg-cover bg-center bg-no-repeat relative"
                         style={{ backgroundImage: "url('/images/bk.jpeg')" }}
                     >
-                        <div className="absolute inset-0 bg-black/20"></div> 
+                        <div className="absolute inset-0 bg-black/20"></div>
                         <div className="relative flex items-center justify-center z-1">
                             <GridShape />
                         </div>

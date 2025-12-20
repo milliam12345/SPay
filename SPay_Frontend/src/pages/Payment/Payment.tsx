@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ComponentCard from "../../components/common/ComponentCard";
 import PageMeta from "../../components/common/PageMeta";
@@ -7,29 +7,7 @@ import { Button } from "../../components/ui/button";
 import { Payment } from "../../types";
 import Badge from "../../components/ui/badge/Badge";
 import { useNavigate } from "react-router";
-
-const initialPaymentData: Payment[] = [
-  {
-    id: 1,
-    clientName: "Alice Wonderland",
-    clientPhoneNumber: "0780000001",
-    producer: { id: 1, names: "John Doe", email: "john@example.com", phoneNumber: "0788888888", services: [] },
-    services: { id: 1, names: "Website Service", price: 4500, serviceStatus: true },
-    amount: 4500,
-    paymentStatus: "COMPLETED",
-    paymentDate: "2024-05-10",
-  },
-  {
-    id: 2,
-    clientName: "Bob Builder",
-    clientPhoneNumber: "0780000002",
-    producer: { id: 2, names: "Jane Smith", email: "jane@example.com", phoneNumber: "0788888881", services: [] },
-    services: { id: 1, names: "Website Service", price: 4500, serviceStatus: true },
-    amount: 4500,
-    paymentStatus: "PENDING",
-    paymentDate: "2024-05-12",
-  },
-];
+import paymentService from "../ServicesImpl/paymentService";
 
 interface PaymentPageProps {
   hideActions?: boolean;
@@ -40,16 +18,35 @@ interface PaymentPageProps {
 
 export default function PaymentPage({ hideActions, hideAddButton, startDate, endDate }: PaymentPageProps) {
   const navigate = useNavigate();
-  const [data, setData] = useState<Payment[]>(initialPaymentData);
+  const [data, setData] = useState<Payment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+
+  useEffect(() => {
+    fetchPayments();
+  }, []);
+
+  const fetchPayments = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await paymentService.getAllPayments();
+      setData(response.content || []);
+    } catch (err) {
+      setError("Failed to fetch payments");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredData = data.filter((item) => {
     const matchesSearch =
       item.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.clientPhoneNumber.includes(searchTerm);
-
     let matchesDate = true;
     if (startDate) {
       matchesDate = matchesDate && new Date(item.paymentDate) >= new Date(startDate);
@@ -57,7 +54,6 @@ export default function PaymentPage({ hideActions, hideAddButton, startDate, end
     if (endDate) {
       matchesDate = matchesDate && new Date(item.paymentDate) <= new Date(endDate);
     }
-
     return matchesSearch && matchesDate;
   });
 
@@ -86,9 +82,15 @@ export default function PaymentPage({ hideActions, hideAddButton, startDate, end
     navigate(`/payment/edit/${item.id}`);
   };
 
-  const handleDelete = (item: Payment) => {
+  const handleDelete = async (item: Payment) => {
     if (confirm("Are you sure?")) {
-      setData(data.filter((d) => d.id !== item.id));
+      try {
+        await paymentService.deletePayment(item.id);
+        setData(data.filter((d) => d.id !== item.id));
+      } catch (err) {
+        alert("Failed to delete payment");
+        console.error(err);
+      }
     }
   };
 
@@ -120,7 +122,7 @@ export default function PaymentPage({ hideActions, hideAddButton, startDate, end
     // {
     //   header: "Producer",
     //   render: (item) => (
-    //      <span className="text-gray-500 text-theme-sm dark:text-gray-400">
+    //     <span className="text-gray-500 text-theme-sm dark:text-gray-400">
     //       {item.producer?.names}
     //     </span>
     //   ),
@@ -162,6 +164,14 @@ export default function PaymentPage({ hideActions, hideAddButton, startDate, end
       ),
     },
   ];
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  if (error) {
+    return <div>Error: {error}</div>;
+  }
 
   return (
     <>

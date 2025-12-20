@@ -12,7 +12,7 @@ export interface Column<T> {
   header: string;
   accessorKey?: keyof T;
   render?: (item: T) => React.ReactNode;
-  className?: string; // For styling cells
+  className?: string; 
 }
 
 interface BasicTableOneProps<T> {

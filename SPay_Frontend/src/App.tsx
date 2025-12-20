@@ -27,7 +27,6 @@ import Location from "./pages/Location/Location";
 import AddLocation from "./pages/Location/AddLocation";
 import EditLocation from "./pages/Location/EditLocation";
 
-
 import Report from "./pages/Report/Report";
 
 import AppLayout from "./layout/AppLayout";
@@ -35,6 +34,7 @@ import { ScrollToTop } from "./components/common/ScrollToTop";
 import Home from "./pages/Dashboard/Home";
 import { SearchProvider } from "./context/SearchContext";
 import GlobalSearchModal from "./components/search/GlobalSearchModal";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 export default function App() {
   return (
@@ -44,7 +44,7 @@ export default function App() {
         <GlobalSearchModal />
         <Routes>
           {/* Dashboard Layout */}
-          <Route path="/" element={<AppLayout />}>
+          <Route path="/" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
             <Route index element={<Home />} />
 
             <Route path="profile" element={<UserProfiles />} />

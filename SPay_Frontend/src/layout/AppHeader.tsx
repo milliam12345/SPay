@@ -4,8 +4,7 @@ import { useSidebar } from "../context/SidebarContext";
 import { ThemeToggleButton } from "../components/common/ThemeToggleButton";
 import NotificationDropdown from "../components/header/NotificationDropdown";
 import UserDropdown from "../components/header/UserDropdown";
-
-// Search data
+ 
 const producersData = [
   { id: 1, names: "John Doe", email: "john@example.com" },
   { id: 2, names: "Jane Smith", email: "jane@example.com" },
@@ -77,8 +76,7 @@ const AppHeader: React.FC = () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
-
-  // Handle search filtering
+ 
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSearchResults([]);
@@ -91,11 +89,10 @@ const AppHeader: React.FC = () => {
       return searchText.includes(searchQuery.toLowerCase());
     });
 
-    setSearchResults(filtered.slice(0, 8)); // Limit to 8 results
+    setSearchResults(filtered.slice(0, 8));  
     setShowResults(true);
   }, [searchQuery]);
-
-  // Close dropdown when clicking outside
+ 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -218,8 +215,7 @@ const AppHeader: React.FC = () => {
             } items-center justify-between w-full gap-4 px-5 py-4 lg:flex shadow-theme-md lg:justify-end lg:px-0 lg:shadow-none`}
         >
           <div className="flex items-center gap-3 2xsm:gap-7">
-            <ThemeToggleButton />
-            <NotificationDropdown />
+            <ThemeToggleButton /> 
           </div>
 
           <UserDropdown />

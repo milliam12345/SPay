@@ -6,17 +6,11 @@ import ComponentCard from "../../components/common/ComponentCard";
 import Input from "../../components/form/input/InputField";
 import Label from "../../components/form/Label";
 import Button from "../../components/ui/button/Button";
-
-// Mock Data (In real app, fetch from API)
-const mockService = {
-  id: 1,
-  names: "Agency Website Service",
-  price: 3900,
-  serviceStatus: true,
-};
-
+import servicesService, {Service} from "../ServicesImpl/servicesService";
+ 
+ 
 export default function EditService() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [names, setNames] = useState("");
@@ -27,14 +21,30 @@ export default function EditService() {
   const [priceError, setPriceError] = useState(false);
 
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [serviceLoading, setServiceLoading] = useState(false);
 
   useEffect(() => { 
     if (id) { 
-      setNames(mockService.names);
-      setPrice(String(mockService.price));
-      setStatus(mockService.serviceStatus);
+      fetchService();
     }
   }, [id]);
+
+  const fetchService = async () => {
+    if (!id) return;
+    setServiceLoading(true);
+    try {
+      const service = await servicesService.getServiceById(id!);
+      setNames(service.names);
+      setPrice(String(service.price));
+      setStatus(service.serviceStatus);
+    } catch (error) {
+      console.error("Failed to fetch service:", error);
+      navigate("/services");
+    } finally {
+      setServiceLoading(false);
+    }
+  };
 
   const validateNames = (value: string) => {
     const isValid = value.trim().length > 0;
@@ -60,20 +70,32 @@ export default function EditService() {
     setSaved(false);
   };
 
-  const handleSave = () => {
+  const handleSave = async() => {
     if (namesError || priceError || !names || !price) {
       return;
     }
-    setSaved(true);
-    console.log("Updated", {
-      id,
-      names,
-      price: Number(price),
-      serviceStatus: status,
-    }); 
+
+    setLoading(true);
+    try {
+      await servicesService.updateService(id!, {
+        names,
+        price: Number(price),
+        serviceStatus: status,
+      });
+      setSaved(true);
+    } catch (error) {
+      console.error("Failed to update service:", error);
+    } finally {
+      setLoading(false);
+    }
+
   };
 
   const isFormValid = !namesError && !priceError && names !== "" && price !== "";
+
+  if (serviceLoading) {
+    return <div>Loading service...</div>;
+  }
 
   return (
     <div>
@@ -129,11 +151,10 @@ export default function EditService() {
                   onClick={handleSave}
                   disabled={!isFormValid}
                   variant="primary"
-                  size="md"
-                  fullWidth
+                  size="md" 
                 >
                   Update Service
-                </Button>
+                </Button> &nbsp;&nbsp;
 
                 {saved && (
                   <p className="text-green-600 text-sm mt-2">
@@ -144,8 +165,7 @@ export default function EditService() {
                 <Button
                   onClick={() => navigate("/services")}
                   variant="outline"
-                  size="md"
-                  fullWidth
+                  size="md" 
                   className="mt-2"
                 >
                   Cancel

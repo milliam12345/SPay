@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ComponentCard from "../../components/common/ComponentCard";
 import PageMeta from "../../components/common/PageMeta";
@@ -7,39 +7,7 @@ import { Button } from "../../components/ui/button";
 import { Services } from "../../types";
 import Badge from "../../components/ui/badge/Badge";
 import { useNavigate } from "react-router";
-
-const initialServicesData: Services[] = [
-  {
-    id: 1,
-    names: "Agency Website Service",
-    price: 3900,
-    serviceStatus: true,
-  },
-  {
-    id: 2,
-    names: "Technology Service",
-    price: 24900,
-    serviceStatus: false,
-  },
-  {
-    id: 3,
-    names: "Blog Writing Service",
-    price: 12700,
-    serviceStatus: true,
-  },
-  {
-    id: 4,
-    names: "Social Media Service",
-    price: 2800,
-    serviceStatus: false,
-  },
-  {
-    id: 5,
-    names: "Website Service",
-    price: 4500,
-    serviceStatus: true,
-  },
-];
+import servicesService from "../ServicesImpl/servicesService";
 
 interface ServicesPageProps {
   hideActions?: boolean;
@@ -50,10 +18,28 @@ interface ServicesPageProps {
 
 export default function ServicesPage({ hideActions, hideAddButton, startDate, endDate }: ServicesPageProps) {
   const navigate = useNavigate();
-  const [data, setData] = useState<Services[]>(initialServicesData);
+  const [data, setData] = useState<Services[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  const fetchServices = async () => {
+    setLoading(true);
+    try {
+      const services = await servicesService.getAllServices(); 
+      setData(Array.isArray(services) ? services : []);
+    } catch (error) {
+      console.error("Error fetching services:", error); 
+      setData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredData = data.filter((service) =>
     service.names.toLowerCase().includes(searchTerm.toLowerCase())
@@ -84,11 +70,16 @@ export default function ServicesPage({ hideActions, hideAddButton, startDate, en
     navigate(`/services/edit/${item.id}`);
   };
 
-  const handleDelete = (item: Services) => {
+  const handleDelete = async (item: Services) => {
     if (confirm("Are you sure?")) {
-      setData(data.filter((service) => service.id !== item.id));
-      if (paginatedData.length === 1 && currentPage > 1) {
-        setCurrentPage(currentPage - 1);
+      try {
+        await servicesService.deleteService(item.id);
+        await fetchServices();
+        if (paginatedData.length === 1 && currentPage > 1) {
+          setCurrentPage(currentPage - 1);
+        }
+      } catch (error) {
+        console.error("Error deleting service:", error);
       }
     }
   };
@@ -128,6 +119,10 @@ export default function ServicesPage({ hideActions, hideAddButton, startDate, en
       ),
     },
   ];
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <>

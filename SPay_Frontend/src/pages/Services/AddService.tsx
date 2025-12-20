@@ -5,16 +5,22 @@ import ComponentCard from "../../components/common/ComponentCard";
 import Input from "../../components/form/input/InputField";
 import Label from "../../components/form/Label";
 import Button from "../../components/ui/button/Button";
+import servicesService, { Service } from "../ServicesImpl/servicesService";
+import { useNavigate } from "react-router"; 
+import { toast } from "sonner"
 
 export default function AddService() {
   const [names, setNames] = useState("");
   const [price, setPrice] = useState("");
   const [status, setStatus] = useState(true);
 
+  const navigate = useNavigate();
+
   const [namesError, setNamesError] = useState(false);
   const [priceError, setPriceError] = useState(false);
 
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const validateNames = (value: string) => { 
     const isValid = value.trim().length > 0;
@@ -40,16 +46,32 @@ export default function AddService() {
     setSaved(false);
   };
 
-  const handleSave = () => {
+  const handleSave =  async() => {
     if (namesError || priceError || !names || !price) {
       return;
     }
-    setSaved(true);
-    console.log({
-      names,
-      price: Number(price),
-      serviceStatus: status,
-    });
+
+    setLoading(true);
+    try {
+      await servicesService.createService({
+        names,
+        price: Number(price),
+        serviceStatus: status,
+      });
+
+      setSaved(true); 
+      setNames("");
+      setPrice("");
+      setStatus(true);
+
+      toast.success("Service added successfully!");
+      navigate("/services");
+       
+    } catch (error) {
+      console.error("Error saving service:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const isFormValid = !namesError && !priceError && names !== "" && price !== "";

@@ -6,40 +6,70 @@ import ComponentCard from "../../components/common/ComponentCard";
 import Input from "../../components/form/input/InputField";
 import Label from "../../components/form/Label";
 import Button from "../../components/ui/button/Button";
-
-const mockProducer = {
-  id: 1,
-  names: "John Doe",
-  email: "john@example.com",
-  phoneNumber: "0788888888",
-};
+import producerService from "../ServicesImpl/producerService";
+import { Producer } from "../../types";
 
 export default function EditProducer() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-
   const [names, setNames] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
-      setNames(mockProducer.names);
-      setEmail(mockProducer.email);
-      setPhone(mockProducer.phoneNumber);
+      fetchProducer();
     }
   }, [id]);
 
-  const handleSave = () => {
-    if (!names || !email || !phone) return;
-    setSaved(true);
-    console.log("Updated Producer", { id, names, email, phone });
-    // navigate("/producer");
+  const fetchProducer = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await producerService.getProducerById(id!);
+      if (response) {
+        setNames(response.names || "");
+        setEmail(response.email || "");
+        setPhone(response.phoneNumber || "");
+      }
+    } catch (err) {
+      setError("Failed to fetch producer");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!names || !email || !phone) {
+      setError("All fields are required");
+      return;
+    }
+    try {
+      setSaving(true);
+      setError(null);
+      setSaved(false);
+      const producerData = { names, email, phoneNumber: phone };
+      await producerService.updateProducer(id!, producerData);
+      setSaved(true); 
+      setTimeout(() => navigate("/producer"), 1500);
+    } catch (err) {
+      setError("Failed to update producer");
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const isFormValid = names !== "" && email !== "" && phone !== "";
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <div>
@@ -54,6 +84,7 @@ export default function EditProducer() {
             title="Edit Producer"
             desc={`Editing producer ID: ${id}`}
           >
+            {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
             <div className="space-y-5 sm:space-y-6">
               <div>
                 <Label>Producer Names</Label>
@@ -63,11 +94,11 @@ export default function EditProducer() {
                   onChange={(e) => {
                     setNames(e.target.value);
                     setSaved(false);
+                    setError(null);
                   }}
                   placeholder="Enter producer names"
                 />
               </div>
-
               <div>
                 <Label>Email</Label>
                 <Input
@@ -76,11 +107,11 @@ export default function EditProducer() {
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setSaved(false);
+                    setError(null);
                   }}
                   placeholder="Enter email"
                 />
               </div>
-
               <div>
                 <Label>Phone</Label>
                 <Input
@@ -89,34 +120,33 @@ export default function EditProducer() {
                   onChange={(e) => {
                     setPhone(e.target.value);
                     setSaved(false);
+                    setError(null);
                   }}
                   placeholder="Enter phone number"
                 />
               </div>
-
               <div className="pt-4">
                 <Button
                   onClick={handleSave}
-                  disabled={!isFormValid}
+                  disabled={!isFormValid || saving}
                   variant="primary"
                   size="md"
                   fullWidth
                 >
-                  Update Producer
+                  {saving ? "Saving..." : "Update Producer"}
                 </Button>
-
                 {saved && (
                   <p className="text-green-600 text-sm mt-2">
                     Producer updated successfully!
                   </p>
                 )}
-
                 <Button
                   onClick={() => navigate("/producer")}
                   variant="outline"
                   size="md"
                   fullWidth
                   className="mt-2"
+                  disabled={saving}
                 >
                   Cancel
                 </Button>

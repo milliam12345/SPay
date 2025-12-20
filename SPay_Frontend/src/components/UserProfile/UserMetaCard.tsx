@@ -1,15 +1,35 @@
+import { useState } from "react";
 import { useModal } from "../../hooks/useModal";
 import { Modal } from "../ui/modal";
 import Button from "../ui/button/Button";
 import Input from "../form/input/InputField";
 import Label from "../form/Label";
+import { Users } from "../../types";
 
-export default function UserMetaCard() {
+interface UserMetaCardProps {
+  user: Users;
+  onUpdate: (data: Partial<Users>) => Promise<void>;
+}
+
+export default function UserMetaCard({ user, onUpdate }: UserMetaCardProps) {
   const { isOpen, openModal, closeModal } = useModal();
-  const handleSave = () => { 
-    console.log("Saving changes...");
-    closeModal();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(user.names);
+  const [role, setRole] = useState(user.role);
+
+  const handleSave = async () => {
+    if (!name || !role) return;
+    setEditing(true);
+    try {
+      await onUpdate({ names: name, role });
+      closeModal();
+    } catch (err) {
+      console.error("Failed to update");
+    } finally {
+      setEditing(false);
+    }
   };
+
   return (
     <>
       <div className="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
@@ -20,18 +40,18 @@ export default function UserMetaCard() {
             </div>
             <div className="order-3 xl:order-2">
               <h4 className="mb-2 text-lg font-semibold text-center text-gray-800 dark:text-white/90 xl:text-left">
-                Ukundwa Milly
+                {user.names}
               </h4>
               <div className="flex flex-col items-center gap-1 text-center xl:flex-row xl:gap-3 xl:text-left">
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Admin
+                  {user.role}
                 </p>
                 <div className="hidden h-3.5 w-px bg-gray-300 dark:bg-gray-700 xl:block"></div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Rwanda, Kigali, Kicukiro
+                  {user.location?.provinceState}, {user.location?.districtState}, {user.location?.sectorState}
                 </p>
               </div>
-            </div> 
+            </div>
           </div>
           <button
             onClick={openModal}
@@ -67,33 +87,42 @@ export default function UserMetaCard() {
             </p>
           </div>
           <form className="flex flex-col">
-            <div className="custom-scrollbar h-[450px] overflow-y-auto px-2 pb-3"> 
+            <div className="custom-scrollbar h-[450px] overflow-y-auto px-2 pb-3">
               <div className="mt-7">
                 <h5 className="mb-5 text-lg font-medium text-gray-800 dark:text-white/90 lg:mb-6">
                   Personal Information
                 </h5>
-
                 <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
-                  <div className="col-span-2 lg:col-span-1">
-                    <Label>First Name</Label>
-                    <Input type="text" value="Musharof" />
+                  <div className="col-span-2">
+                    <Label>Full Name</Label>
+                    <Input 
+                      type="text" 
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   </div>
-
-                  <div className="col-span-2 lg:col-span-1">
-                    <Label>Last Name</Label>
-                    <Input type="text" value="Chowdhury" />
-                  </div>
-
                   <div className="col-span-2 lg:col-span-1">
                     <Label>Email Address</Label>
-                    <Input type="text" value="randomuser@pimjo.com" />
+                    <Input type="email" value={user.email} disabled />
                   </div>
-
                   <div className="col-span-2 lg:col-span-1">
                     <Label>Phone</Label>
-                    <Input type="text" value="+09 363 398 46" />
+                    <Input type="text" value={user.phoneNumber} disabled />
                   </div>
- 
+                  <div className="col-span-2">
+                    <Label>Role</Label>
+                    <div className="relative z-20 bg-transparent dark:bg-form-input">
+                      <select
+                        value={role}
+                        onChange={(e) => setRole(e.target.value as any)}
+                        className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500"
+                      >
+                        <option value="ADMIN">Admin</option>
+                        <option value="MANAGER">Manager</option>
+                        <option value="ACCOUNTANT">Accountant</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -101,8 +130,8 @@ export default function UserMetaCard() {
               <Button size="sm" variant="outline" onClick={closeModal}>
                 Close
               </Button>
-              <Button size="sm" onClick={handleSave}>
-                Save Changes
+              <Button size="sm" onClick={handleSave} disabled={editing}>
+                {editing ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </form>

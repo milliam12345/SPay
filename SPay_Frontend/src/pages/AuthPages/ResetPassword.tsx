@@ -2,20 +2,36 @@ import React, { useState } from "react";
 import PageMeta from "../../components/common/PageMeta";
 import GridShape from "../../components/common/GridShape";
 import { Button } from "../../components/ui/button";
+import { useNavigate, useLocation } from "react-router";
+import authService from "../ServicesImpl/authService";
 
 export default function ResetPassword() {
+
+    const navigate = useNavigate();
+    const location = useLocation();
+    const email = location.state?.email;
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (newPassword !== confirmPassword) {
             alert("Passwords do not match");
             return;
         }
-        console.log("Password Reset Successful");
-        // Redirect to Home
-        window.location.href = "/";
+        setLoading(true);
+        setError(null);
+        try {
+            await authService.resetPassword(email, newPassword);
+            alert("Password has been reset successfully.");
+            navigate("/signin");
+        } catch (err: any) {
+            setError(err.response?.data?.message || "An error occurred during password reset.");
+        } finally {
+            setLoading(false);
+        }     
     };
 
     return (
@@ -77,8 +93,13 @@ export default function ResetPassword() {
                                 </div>
 
                                 <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg">
-                                    Reset Password
+                                    {loading ? "Resetting..." : "Reset Password"}
                                 </Button>
+                                {error && (
+                                    <p className="text-red-600 text-sm mt-2 text-center">
+                                        {error}
+                                    </p>
+                                )}
                             </form>
                         </div>
                     </div>

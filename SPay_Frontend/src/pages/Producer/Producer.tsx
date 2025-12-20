@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ComponentCard from "../../components/common/ComponentCard";
 import PageMeta from "../../components/common/PageMeta";
@@ -6,28 +6,7 @@ import BasicTableOne, { Column } from "../../components/tables/BasicTables/Basic
 import { Button } from "../../components/ui/button";
 import { Producer } from "../../types";
 import { useNavigate } from "react-router";
-
-const initialProducerData: Producer[] = [
-  {
-    id: 1,
-    names: "John Doe",
-    email: "john@example.com",
-    phoneNumber: "0788888888",
-    services: [
-      { id: 1, names: "Service 1", price: 100, serviceStatus: true },
-      { id: 2, names: "Service 2", price: 200, serviceStatus: false }
-    ],
-  },
-  {
-    id: 2,
-    names: "Jane Smith",
-    email: "jane@example.com",
-    phoneNumber: "0788888881",
-    services: [
-      { id: 1, names: "Service A", price: 100, serviceStatus: true },
-    ],
-  },
-];
+import producerService from "../ServicesImpl/producerService";
 
 interface ProducerPageProps {
   hideActions?: boolean;
@@ -38,10 +17,30 @@ interface ProducerPageProps {
 
 export default function ProducerPage({ hideActions, hideAddButton, startDate, endDate }: ProducerPageProps) {
   const navigate = useNavigate();
-  const [data, setData] = useState<Producer[]>(initialProducerData);
+  const [data, setData] = useState<Producer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+
+  useEffect(() => {
+    fetchProducers();
+  }, []);
+
+  const fetchProducers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await producerService.getAllProducer();
+      setData(response || []);
+    } catch (err) {
+      setError("Failed to fetch producers");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredData = data.filter((item) =>
     item.names.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -73,9 +72,15 @@ export default function ProducerPage({ hideActions, hideAddButton, startDate, en
     navigate(`/producer/edit/${item.id}`);
   };
 
-  const handleDelete = (item: Producer) => {
+  const handleDelete = async (item: Producer) => {
     if (confirm("Are you sure?")) {
-      setData(data.filter((d) => d.id !== item.id));
+      try {
+        await producerService.deleteProducer(item.id);
+        setData(data.filter((d) => d.id !== item.id));
+      } catch (err) {
+        alert("Failed to delete producer");
+        console.error(err);
+      }
     }
   };
 
@@ -119,6 +124,14 @@ export default function ProducerPage({ hideActions, hideAddButton, startDate, en
       )
     }
   ];
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  if (error) {
+    return <div>Error: {error}</div>;
+  }
 
   return (
     <>

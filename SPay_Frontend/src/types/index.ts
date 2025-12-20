@@ -1,8 +1,8 @@
-export type EProvinceState = string; // Placeholder for actual enum
-export type EDistrictState = string; // Placeholder for actual enum
-export type ESectorState = string; // Placeholder for actual enum
-export type EPayment = "PENDING" | "COMPLETED" | "FAILED"; // Adapt as needed
-export type ERole = "ADMIN" | "USER" | "PRODUCER"; // Adapt as needed
+export type EProvinceState = string;  
+export type EDistrictState = string;  
+export type ESectorState = string;  
+export type EPayment = "PENDING" | "COMPLETED" | "FAILED"; 
+export type ERole = "ADMIN" | "MANAGER" | "ACCOUNTANT"; 
 
 export interface Location {
   id?: number;
@@ -14,14 +14,14 @@ export interface Location {
 }
 
 export interface Services {
-  id: number;
+  id: string;
   names: string;
   price: number;
   serviceStatus: boolean;
 }
 
 export interface Producer {
-  id: number;
+  id: string;
   names: string;
   email: string;
   phoneNumber: string;
@@ -29,18 +29,18 @@ export interface Producer {
 }
 
 export interface Payment {
-  id: number;
+  id: string;
   clientName: string;
   clientPhoneNumber: string;
   producer: Producer;
   services: Services;
   amount: number;
   paymentStatus: EPayment;
-  paymentDate: string; // ISO Date string
+  paymentDate: string; 
 }
 
 export interface Users {
-  id: number;
+  id: string;
   names: string;
   password?: string;
   role: ERole;

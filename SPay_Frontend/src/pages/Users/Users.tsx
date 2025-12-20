@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import ComponentCard from "../../components/common/ComponentCard";
 import PageMeta from "../../components/common/PageMeta";
@@ -7,44 +7,34 @@ import { Button } from "../../components/ui/button";
 import { Users } from "../../types";
 import Badge from "../../components/ui/badge/Badge";
 import { useNavigate } from "react-router";
-
-const initialUsersData: Users[] = [
-  {
-    id: 1,
-    names: "Admin User",
-    role: "ADMIN",
-    email: "admin@spay.com",
-    phoneNumber: "0788888888",
-    location: {
-      provinceState: "Kigali",
-      districtState: "Gasabo",
-      sectorState: "Kacyiru",
-      cell: "Kamatamu",
-      village: "Kanserege"
-    }
-  },
-  {
-    id: 2,
-    names: "Normal User",
-    role: "USER",
-    email: "user@spay.com",
-    phoneNumber: "0780000000",
-    location: {
-      provinceState: "North",
-      districtState: "Musanze",
-      sectorState: "Muhoza",
-      cell: "Kigombe",
-      village: "Ruhengeri"
-    }
-  },
-];
+import userService from "../ServicesImpl/userService";
 
 export default function UsersPage() {
   const navigate = useNavigate();
-  const [data, setData] = useState<Users[]>(initialUsersData);
+  const [data, setData] = useState<Users[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await userService.getAllUsers();
+      setData(response || []);
+    } catch (err) {
+      setError("Failed to fetch users");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredData = data.filter((item) =>
     item.names.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -76,9 +66,15 @@ export default function UsersPage() {
     navigate(`/users/edit/${item.id}`);
   };
 
-  const handleDelete = (item: Users) => {
+  const handleDelete = async (item: Users) => {
     if (confirm("Are you sure?")) {
-      setData(data.filter((d) => d.id !== item.id));
+      try {
+        await userService.deleteUser(item.id);
+        setData(data.filter((d) => d.id !== item.id));
+      } catch (err) {
+        alert("Failed to delete user");
+        console.error(err);
+      }
     }
   };
 
@@ -119,7 +115,7 @@ export default function UsersPage() {
       render: (item) => (
         <Badge
           size="sm"
-          color={item.role === "ADMIN" ? "primary" : "success"}
+          color={item.role === "ADMIN" ? "primary" : item.role === "ACCOUNTANT" ? "warning" : "success"}
         >
           {item.role}
         </Badge>
@@ -134,6 +130,14 @@ export default function UsersPage() {
       )
     }
   ];
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  if (error) {
+    return <div>Error: {error}</div>;
+  }
 
   return (
     <>

@@ -3,18 +3,31 @@ import { Link, useNavigate } from "react-router";
 import PageMeta from "../../components/common/PageMeta";
 import GridShape from "../../components/common/GridShape";
 import { Button } from "../../components/ui/button";
+import authServic from "../ServicesImpl/authService";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Sign In:", { email, password });
-    navigate("/auth/otp", { state: { flow: "signin" } });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault(); 
+    setLoading(true);
+    setError(null);
+
+    try {
+      await authServic.login(email, password);
+      navigate("/auth/otp",{ state: { email, flow: 'signin' } }); 
+    } catch (err: any) {
+      setError(err.response?.data?.message || "An error occurred during sign in.");
+    } finally {
+      setLoading(false);
+    }
+
   };
 
   return (
@@ -118,8 +131,14 @@ export default function SignIn() {
                 </div>
 
                 <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg">
-                  Sign in
+                  {loading ? "Signing in..." : "Sign in"}
                 </Button>
+
+                {error && (
+                  <p className="text-red-600 text-sm mt-2 text-center">
+                    {error}
+                  </p>
+                )}
               </form>
             </div>
           </div>

@@ -3,23 +3,41 @@ import { useNavigate, useLocation } from "react-router";
 import PageMeta from "../../components/common/PageMeta";
 import GridShape from "../../components/common/GridShape";
 import { Button } from "../../components/ui/button";
+import authServic from "../ServicesImpl/authService";
+import authService from "../ServicesImpl/authService";
 
 export default function OTP() {
     const [otp, setOtp] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
     const location = useLocation();
-    const flow = location.state?.flow || "signin"; // Default to signin if no state
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const email = location.state?.email;
+    const flow = location.state?.flow || "signin";
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log("OTP Submitted:", otp);
-        // Add logic to verify OTP
-        if (flow === "reset-password") {
-            navigate("/auth/reset-password");
-        } else {
-            navigate("/");
+        setLoading(true);
+        setError(null);
+        try {
+            if (!email) {
+                throw new Error("Email not found.");
+            }
+            if (flow === "reset-password") {
+                await authService.verifyResetOtp(email, otp);
+                navigate("/auth/reset-password", { state: { email } });
+            } else {
+                await authService.verifyLoginOtp(email, otp);
+                navigate("/");
+            }
+        } catch (err: any) {
+            setError(err.response?.data?.message || "An error occurred during OTP verification.");
+        } finally {
+            setLoading(false);
         }
     };
+
 
     return (
         <>
@@ -64,12 +82,13 @@ export default function OTP() {
                                 <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg">
                                     Verify Code
                                 </Button>
-
-                                <div className="text-center">
-                                    <p className="text-sm text-gray-500">
-                                        Didn't receive code? <button type="button" className="text-blue-600 hover:text-blue-500 font-medium">Resend</button>
+                                {error && (
+                                    <p className="text-red-600 text-sm mt-2 text-center">
+                                        {error}
                                     </p>
-                                </div>
+                                )}
+
+
                             </form>
                         </div>
                     </div>

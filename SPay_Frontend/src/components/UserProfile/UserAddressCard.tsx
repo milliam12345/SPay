@@ -1,16 +1,117 @@
+import { useState, useEffect } from "react";
 import { useModal } from "../../hooks/useModal";
 import { Modal } from "../ui/modal";
 import Button from "../ui/button/Button";
 import Input from "../form/input/InputField";
 import Label from "../form/Label";
+import locationService from "../../pages/ServicesImpl/locationService";
+import { EProvinceState, EDistrictState, ESectorState, Location } from "../../types";
 
-export default function UserAddressCard() {
+const PROVINCES: EProvinceState[] = [
+    "KIGALI",
+    "WESTERN",
+    "EASTERN",
+    "NORTHERN",
+    "SOUTHERN"
+];
+
+interface UserAddressCardProps {
+  location: Location;
+  onUpdate: (location: Location) => Promise<void>;
+}
+
+export default function UserAddressCard({ location, onUpdate }: UserAddressCardProps) {
   const { isOpen, openModal, closeModal } = useModal();
-  const handleSave = () => {
-    // Handle save logic here
-    console.log("Saving changes...");
-    closeModal();
+  const [province, setProvince] = useState<EProvinceState>(location.provinceState || "");
+  const [district, setDistrict] = useState<EDistrictState>(location.districtState || "");
+  const [sector, setSector] = useState<ESectorState>(location.sectorState || "");
+  const [cell, setCell] = useState(location.cell || "");
+  const [village, setVillage] = useState(location.village || "");
+  const [districts, setDistricts] = useState<EDistrictState[]>([]);
+  const [sectors, setSectors] = useState<ESectorState[]>([]);
+  const [editing, setEditing] = useState(false);
+  const [loadingDistricts, setLoadingDistricts] = useState(false);
+  const [loadingSectors, setLoadingSectors] = useState(false);
+
+  const fetchDistricts = async (prov: EProvinceState) => {
+    if (!prov) return;
+    try {
+      setLoadingDistricts(true);
+      const response = await locationService.getDistrictsByProvince(prov);
+      setDistricts(response || []);
+    } catch (err) {
+      console.error("Failed to fetch districts");
+    } finally {
+      setLoadingDistricts(false);
+    }
   };
+
+  const fetchSectors = async (dist: EDistrictState) => {
+    if (!dist) return;
+    try {
+      setLoadingSectors(true);
+      const response = await locationService.getSectorByDistrict(dist);
+      setSectors(response || []);
+    } catch (err) {
+      console.error("Failed to fetch sectors");
+    } finally {
+      setLoadingSectors(false);
+    }
+  };
+
+  useEffect(() => {
+    setDistricts([]);
+    setDistrict("");
+    setSectors([]);
+    setSector("");
+  }, [province]);
+
+  useEffect(() => {
+    setSectors([]);
+    setSector("");
+  }, [district]);
+
+  useEffect(() => {
+    if (province) {
+      fetchDistricts(province);
+    }
+  }, [province]);
+
+  useEffect(() => {
+    if (district) {
+      fetchSectors(district);
+    }
+  }, [district]);
+
+  useEffect(() => {
+    if (province) {
+      fetchDistricts(province);
+    }
+    if (district) {
+      fetchSectors(district);
+    }
+  }, []);
+
+  const handleSave = async () => {
+    if (!province || !district || !sector || !cell || !village) return;
+    setEditing(true);
+    try {
+      const updatedLocation: Location = {
+        provinceState: province,
+        districtState: district,
+        sectorState: sector,
+        cell,
+        village
+      };
+      await onUpdate(updatedLocation);
+      closeModal();
+    } catch (err) {
+      console.error("Failed to update location");
+    } finally {
+      setEditing(false);
+    }
+  };
+
   return (
     <>
       <div className="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
@@ -19,46 +120,49 @@ export default function UserAddressCard() {
             <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90 lg:mb-6">
               Address
             </h4>
-
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-7 2xl:gap-x-32">
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  Country
+                  Province
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  United States.
+                  {location.provinceState}
                 </p>
               </div>
-
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  City/State
+                  District
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  Phoenix, Arizona, United States.
+                  {location.districtState}
                 </p>
               </div>
-
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  Postal Code
+                  Sector
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  ERT 2489
+                  {location.sectorState}
                 </p>
               </div>
-
               <div>
                 <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
-                  TAX ID
+                  Cell
                 </p>
                 <p className="text-sm font-medium text-gray-800 dark:text-white/90">
-                  AS4568384
+                  {location.cell}
+                </p>
+              </div>
+              <div className="lg:col-span-2">
+                <p className="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400">
+                  Village
+                </p>
+                <p className="text-sm font-medium text-gray-800 dark:text-white/90">
+                  {location.village}
                 </p>
               </div>
             </div>
           </div>
-
           <button
             onClick={openModal}
             className="flex w-full items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200 lg:inline-flex lg:w-auto"
@@ -89,30 +193,76 @@ export default function UserAddressCard() {
               Edit Address
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Update your details to keep your profile up-to-date.
+              Update your location details.
             </p>
           </div>
           <form className="flex flex-col">
             <div className="px-2 overflow-y-auto custom-scrollbar">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
                 <div>
-                  <Label>Country</Label>
-                  <Input type="text" value="United States" />
+                  <Label>Province</Label>
+                  <div className="relative z-20 bg-transparent dark:bg-form-input">
+                    <select
+                      value={province}
+                      onChange={(e) => setProvince(e.target.value as EProvinceState)}
+                      className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500"
+                    >
+                      <option value="">Select Province</option>
+                      {PROVINCES.map((prov) => (
+                        <option key={prov} value={prov}>{prov}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-
                 <div>
-                  <Label>City/State</Label>
-                  <Input type="text" value="Arizona, United States." />
+                  <Label>District</Label>
+                  <div className="relative z-20 bg-transparent dark:bg-form-input">
+                    <select
+                      value={district}
+                      onChange={(e) => setDistrict(e.target.value as EDistrictState)}
+                      disabled={loadingDistricts || !province || districts.length === 0}
+                      className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
+                    >
+                      <option value="">Select District</option>
+                      {districts.map((dist) => (
+                        <option key={dist} value={dist}>{dist}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {loadingDistricts && <p className="text-blue-500 text-xs mt-1">Loading districts...</p>}
                 </div>
-
                 <div>
-                  <Label>Postal Code</Label>
-                  <Input type="text" value="ERT 2489" />
+                  <Label>Sector</Label>
+                  <div className="relative z-20 bg-transparent dark:bg-form-input">
+                    <select
+                      value={sector}
+                      onChange={(e) => setSector(e.target.value as ESectorState)}
+                      disabled={loadingSectors || !district || sectors.length === 0}
+                      className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
+                    >
+                      <option value="">Select Sector</option>
+                      {sectors.map((sec) => (
+                        <option key={sec} value={sec}>{sec}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {loadingSectors && <p className="text-blue-500 text-xs mt-1">Loading sectors...</p>}
                 </div>
-
                 <div>
-                  <Label>TAX ID</Label>
-                  <Input type="text" value="AS4568384" />
+                  <Label>Cell</Label>
+                  <Input 
+                    type="text" 
+                    value={cell}
+                    onChange={(e) => setCell(e.target.value)}
+                  />
+                </div>
+                <div className="lg:col-span-2">
+                  <Label>Village</Label>
+                  <Input 
+                    type="text" 
+                    value={village}
+                    onChange={(e) => setVillage(e.target.value)}
+                  />
                 </div>
               </div>
             </div>
@@ -120,8 +270,8 @@ export default function UserAddressCard() {
               <Button size="sm" variant="outline" onClick={closeModal}>
                 Close
               </Button>
-              <Button size="sm" onClick={handleSave}>
-                Save Changes
+              <Button size="sm" onClick={handleSave} disabled={editing}>
+                {editing ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </form>
