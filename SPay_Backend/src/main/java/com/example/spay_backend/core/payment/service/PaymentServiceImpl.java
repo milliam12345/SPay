@@ -12,11 +12,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.Date;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.time.ZoneId;
+import java.util.*;
+
 @Service
 @RequiredArgsConstructor
 public class PaymentServiceImpl implements IPaymentService {
@@ -50,6 +50,7 @@ public class PaymentServiceImpl implements IPaymentService {
            foundPayment.setPaymentStatus(thePayment.getPaymentStatus());
            foundPayment.setAmount(thePayment.getAmount());
            foundPayment.setClientName(thePayment.getClientName());
+           foundPayment.setNbrService(thePayment.getNbrService());
            foundPayment.setClientPhoneNumber(thePayment.getClientPhoneNumber());
            return paymentRepository.save(foundPayment);
        }
@@ -111,5 +112,64 @@ public class PaymentServiceImpl implements IPaymentService {
     @Override
     public List<Payment> findAllByServicesAndDateAndState(UUID producerId, Date start, Date end, Boolean active) {
         return paymentRepository.findAllByServicesAndDateAndActive(producerId, start, end, Boolean.TRUE);
+    }
+
+    @Override
+    public List<Object[]> findServiceReportDate(Date start, Date end, Boolean active) {
+        return paymentRepository.findServiceReportDate(start, end, active);
+    }
+
+    @Override
+    public List<Object[]> findProducerReportDate(Date start, Date end, Boolean active) {
+        return paymentRepository.findProducerReportDate(start, end, active);
+    }
+
+    @Override
+    public List<Payment> finPaymentReportDate(Date start, Date end, Boolean active) {
+        return paymentRepository.finPaymentReportDate(start, end, active);
+    }
+
+    @Override
+    public double sumAmountByDateRange(Date start, Date end, Boolean active) {
+        return paymentRepository.sumAmountByDateRange(start, end, active);
+    }
+
+    @Override
+    public double sumAmountToday(Boolean active) {
+        return paymentRepository.sumAmountToday(active);
+    }
+
+    @Override
+    public List<Object[]> sumSalesByDateRange(Date start, Date end, Boolean active) {
+        return paymentRepository.sumSalesByDateRange(start, end, active);
+
+    }
+
+
+
+    @Override
+    public List<Object[]> sumSalesByWeek(Boolean active) {
+        LocalDate today = LocalDate.now();
+        LocalDate startOfWeek = today.with(DayOfWeek.MONDAY);
+        LocalDate endOfWeek = today.with(DayOfWeek.SUNDAY);
+
+        Date start = Date.from(startOfWeek.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date end = Date.from(endOfWeek.atTime(23,59,59).atZone(ZoneId.systemDefault()).toInstant());
+
+        List<Object[]> weeklySales = paymentRepository.sumSalesByWeek(start, end, active);
+
+        Map<LocalDate, Double> salesMap = new LinkedHashMap<>();
+        for (int i = 0; i < 7; i++) {
+            salesMap.put(startOfWeek.plusDays(i), 0.0);
+        }
+        for (Object[] row : weeklySales) {
+            LocalDate day = ((java.sql.Date) row[0]).toLocalDate();
+            Double amount = ((Number) row[1]).doubleValue();
+            salesMap.put(day, amount);
+        }
+
+        List<Object[]> result = new ArrayList<>();
+        salesMap.forEach((date, amount) -> result.add(new Object[]{date, amount}));
+        return result;
     }
 }

@@ -7,6 +7,7 @@ import com.example.spay_backend.core.payment.service.IPaymentService;
 import com.example.spay_backend.core.producer.service.IProducerService;
 import com.example.spay_backend.core.util.payment.EPayment;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,71 @@ import java.util.UUID;
 @RequestMapping("/api/report")
 public class ReportController {
     private final IPaymentService paymentService;
+
+
+    @GetMapping("/serviceReportDate")
+    public ResponseEntity<List<Object[]>> findServiceReportDate(
+            @RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date start,
+            @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date end) {
+        try {
+            List<Object[]> reportList = paymentService.findServiceReportDate(start, end, Boolean.TRUE);
+            return ResponseEntity.ok(reportList);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/producerReportDate")
+    public ResponseEntity<List<Object[]>> findProducerReportDate(
+            @RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date start,
+            @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date end) {
+        try {
+            List<Object[]> reportList = paymentService.findProducerReportDate(start, end, Boolean.TRUE);
+            return ResponseEntity.ok(reportList);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/paymentReportDate")
+    public ResponseEntity<List<Payment>> finPaymentReportDate(
+            @RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date start,
+            @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date end) {
+        try {
+            List<Payment> reportList = paymentService.finPaymentReportDate(start, end, Boolean.TRUE);
+            return ResponseEntity.ok(reportList);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/sumAmountByDateRange")
+    public ResponseEntity<?> sumAmountByDateRange(
+            @RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date start,
+            @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date end) {
+        try {
+            double saleList = paymentService.sumAmountByDateRange(start, end, Boolean.TRUE);
+            return ResponseEntity.ok(saleList);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/sumSalesByDateRange")
+    public ResponseEntity<List<Object[]>> sumSalesByDateRange(
+            @RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date start,
+            @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date end) {
+        try {
+            List<Object[]> reportList = paymentService.sumSalesByDateRange(start, end, Boolean.TRUE);
+            return ResponseEntity.ok(reportList);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+
+
+
 
 
     @GetMapping("/paymentByState/{paymentState}")

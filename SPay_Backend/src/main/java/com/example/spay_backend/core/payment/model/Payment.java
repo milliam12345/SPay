@@ -31,6 +31,9 @@ public class Payment extends AbstractBaseEntity {
     @JoinColumn(name = "service_id")
     private Services services;
 
+    @Column(name = "nbrService")
+    private int  nbrService;
+
     @Column(name = "amount")
     private Double amount;
 

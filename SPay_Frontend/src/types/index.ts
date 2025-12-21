@@ -34,7 +34,7 @@ export interface Payment {
   clientPhoneNumber: string;
   producer: Producer;
   services: Services;
-  nbrServices: number;
+  nbrService: number;
   amount: number;
   paymentStatus: EPayment;
   paymentDate: string; 

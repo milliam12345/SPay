@@ -26,4 +26,20 @@ public interface IPaymentService {
     List<Payment> findAllByServices_IdAndState(UUID servicesId, Boolean active);
     List<Payment> findAllByServicesAndDateAndState(UUID producerId,  Date start, Date end,  Boolean active);
 
+
+
+     List<Object[]> findServiceReportDate(Date start,  Date end,  Boolean active);
+
+     List<Object[]> findProducerReportDate(Date start,  Date end,  Boolean active);
+
+    List<Payment> finPaymentReportDate(Date start,  Date end,  Boolean active);
+
+    double sumAmountByDateRange( Date start,  Date end,  Boolean active);
+
+     double sumAmountToday( Boolean active);
+
+     List<Object[]> sumSalesByDateRange(Date start,  Date end,  Boolean active);
+
+    List<Object[]> sumSalesByWeek(Boolean active);
+
 }

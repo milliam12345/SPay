@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { Link } from "react-router";
@@ -7,7 +7,13 @@ import authService from "../../pages/ServicesImpl/authService";
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const currentUser = authService.getCurrentUser();
+    setUser(currentUser);
+  }, []);
 
   const handleLogout = async () => {
     try {
@@ -25,6 +31,14 @@ export default function UserDropdown() {
   function closeDropdown() {
     setIsOpen(false);
   }
+
+  if (!user) {
+    return null; // Or a loading spinner, but keeping it simple
+  }
+
+  // Extract short name (assuming first name is the last word in 'names')
+  const shortName = user.names.split(' ').pop() || user.names;
+
   return (
     <div className="relative">
       <button
@@ -34,8 +48,7 @@ export default function UserDropdown() {
         <span className="mr-3 overflow-hidden rounded-full h-11 w-11">
           <img src="./images/userProfile.png" alt="User" />
         </span>
-
-        <span className="block mr-1 font-medium text-theme-sm">Milly</span>
+        <span className="block mr-1 font-medium text-theme-sm">{shortName}</span>
         <svg
           className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
@@ -55,7 +68,6 @@ export default function UserDropdown() {
           />
         </svg>
       </button>
-
       <Dropdown
         isOpen={isOpen}
         onClose={closeDropdown}
@@ -63,13 +75,12 @@ export default function UserDropdown() {
       >
         <div>
           <span className="block font-medium text-gray-700 text-theme-sm dark:text-gray-400">
-            Ukundwa Milly
+            {user.names}
           </span>
           <span className="mt-0.5 block text-theme-xs text-gray-500 dark:text-gray-400">
-            milly@gmail.com
+            {user.email}
           </span>
         </div>
-
         <ul className="flex flex-col gap-1 pt-4 pb-3 border-b border-gray-200 dark:border-gray-800">
           <li>
             <DropdownItem
@@ -95,7 +106,7 @@ export default function UserDropdown() {
               </svg>
               Edit profile
             </DropdownItem>
-          </li>  
+          </li>
         </ul>
         <button
           onClick={handleLogout}

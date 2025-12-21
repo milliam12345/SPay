@@ -4,35 +4,11 @@ import { useSidebar } from "../context/SidebarContext";
 import { ThemeToggleButton } from "../components/common/ThemeToggleButton";
 import NotificationDropdown from "../components/header/NotificationDropdown";
 import UserDropdown from "../components/header/UserDropdown";
- 
-const producersData = [
-  { id: 1, names: "John Doe", email: "john@example.com" },
-  { id: 2, names: "Jane Smith", email: "jane@example.com" },
-];
+import producerService from "../pages/ServicesImpl/producerService";  
+import paymentService from "../pages/ServicesImpl/paymentService";
+import userService from "../pages/ServicesImpl/userService";
 
-const servicesData = [
-  { id: 1, names: "Agency Website Service", price: 3900, serviceStatus: true },
-  { id: 2, names: "Technology Service", price: 24900, serviceStatus: false },
-  { id: 3, names: "Blog Writing Service", price: 12700, serviceStatus: true },
-  { id: 4, names: "Social Media Service", price: 2800, serviceStatus: false },
-  { id: 5, names: "Website Service", price: 4500, serviceStatus: true },
-];
-
-const paymentsData = [
-  { id: 1, clientName: "Alice Wonderland", amount: 4500, paymentStatus: "COMPLETED" },
-  { id: 2, clientName: "Bob Builder", amount: 4500, paymentStatus: "PENDING" },
-];
-
-const usersData = [
-  { id: 1, names: "Admin User", email: "admin@spay.com", role: "Admin" },
-  { id: 2, names: "Manager User", email: "manager@spay.com", role: "Manager" },
-];
-
-const searchableData = [
-  ...producersData.map(p => ({ id: p.id, type: 'Producer', title: p.names, subtitle: p.email, path: '/producer' })),
-  ...servicesData.map(s => ({ id: s.id, type: 'Service', title: s.names, subtitle: `${s.price} RWF - ${s.serviceStatus ? 'Active' : 'Inactive'}`, path: '/services' })),
-  ...paymentsData.map(p => ({ id: p.id, type: 'Payment', title: `Payment #${p.id.toString().padStart(4, '0')}`, subtitle: `${p.clientName} - ${p.amount} RWF - ${p.paymentStatus}`, path: '/payment' })),
-  ...usersData.map(u => ({ id: u.id, type: 'User', title: u.names, subtitle: `${u.email} - ${u.role}`, path: '/users' })),
+const staticPages = [
   { type: 'Page', title: 'Dashboard', subtitle: 'Home page', path: '/' },
   { type: 'Page', title: 'Reports', subtitle: 'View reports and analytics', path: '/report' },
   { type: 'Page', title: 'Profile', subtitle: 'User profile settings', path: '/profile' },
@@ -41,9 +17,12 @@ const searchableData = [
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<typeof searchableData>([]);
+  const [searchResults, setSearchResults] = useState<any[]>([]);
   const [showResults, setShowResults] = useState(false);
-
+  const [producersData, setProducersData] = useState<any[]>([]);
+  const [servicesData, setServicesData] = useState<any[]>([]);
+  const [paymentsData, setPaymentsData] = useState<any[]>([]);
+  const [usersData, setUsersData] = useState<any[]>([]);
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
   const navigate = useNavigate();
 
@@ -63,43 +42,69 @@ const AppHeader: React.FC = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [producersRes, paymentsRes, usersRes] = await Promise.all([
+          producerService.getAllProducer(),
+          paymentService.getAllPayments(),
+          userService.getAllUsers(),
+        ]);
+        const producers = producersRes || [];
+        const payments = paymentsRes.content || [];
+        const users = usersRes.content || [];
+        setProducersData(producers);
+        // Flatten services from producers
+        const allServices = producers.flatMap((p: any) => p.services || []);
+        setServicesData(allServices);
+        setPaymentsData(payments);
+        setUsersData(users);
+      } catch (err) {
+        console.error("Failed to fetch search data:", err);
+      }
+    };
+    fetchData();
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === "k") {
         event.preventDefault();
         inputRef.current?.focus();
       }
     };
-
     document.addEventListener("keydown", handleKeyDown);
-
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
- 
+
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSearchResults([]);
       setShowResults(false);
       return;
     }
-
-    const filtered = searchableData.filter(item => {
+    const allData = [
+      ...producersData.map((p: any) => ({ id: p.id, type: 'Producer', title: p.names, subtitle: p.email, path: '/producer' })),
+      ...servicesData.map((s: any) => ({ id: s.id, type: 'Service', title: s.names, subtitle: `${s.price} RWF - ${s.serviceStatus ? 'Active' : 'Inactive'}`, path: '/services' })),
+      ...paymentsData.map((p: any) => ({ id: p.id, type: 'Payment', title: `Payment #${p.id.toString().padStart(4, '0')}`, subtitle: `${p.clientName} - ${p.amount} RWF - ${p.paymentStatus}`, path: '/payment' })),
+      ...usersData.map((u: any) => ({ id: u.id, type: 'User', title: u.names, subtitle: `${u.email} - ${u.role}`, path: '/users' })),
+      ...staticPages,
+    ];
+    const filtered = allData.filter(item => {
       const searchText = `${item.title} ${item.subtitle} ${item.type}`.toLowerCase();
       return searchText.includes(searchQuery.toLowerCase());
     });
-
-    setSearchResults(filtered.slice(0, 8));  
+    setSearchResults(filtered.slice(0, 8));
     setShowResults(true);
-  }, [searchQuery]);
- 
+  }, [searchQuery, producersData, servicesData, paymentsData, usersData]);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setShowResults(false);
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
@@ -109,7 +114,6 @@ const AppHeader: React.FC = () => {
     setSearchQuery("");
     setShowResults(false);
   };
-
   return (
     <header className="sticky top-0 flex w-full bg-white border-gray-200 z-99999 dark:border-gray-800 dark:bg-gray-900 lg:border-b">
       <div className="flex items-center justify-between w-full gap-4 px-5 py-4 shadow-theme-md lg:px-7.5 xl:px-10 lg:shadow-none">

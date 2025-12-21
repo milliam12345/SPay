@@ -16,7 +16,7 @@ type Category = "Producer" | "Service" | "Payment";
 
 const getWeekAgo = (): string => {
   const d = new Date();
-  d.setDate(d.getDate() - 6); // 7-day range
+  d.setDate(d.getDate() - 6); 
   return d.toISOString().split('T')[0];
 };
 
@@ -57,15 +57,13 @@ export default function Report() {
           reportService.findServiceReportDate(appliedStartDate, appliedEndDate),
           reportService.findProducerReportDate(appliedStartDate, appliedEndDate),
         ]);
-
-        // Handle sales data and dynamic categories
+ 
         let newSalesData: number[] = [];
         let newCategories: string[] = [];
         if (Array.isArray(salesRes) && salesRes.length > 0) {
           newCategories = salesRes
             .filter((item: any[]) => item && item.length >= 2 && item[0])
-            .map((item: any[]) => {
-              // item[0] is likely a Date object or string from FUNCTION('DATE', ...)
+            .map((item: any[]) => { 
               const date = new Date(item[0]);
               return date.toLocaleDateString('en-US', { weekday: 'long' });
             });
@@ -73,18 +71,17 @@ export default function Report() {
             .filter((item: any[]) => item && item.length >= 2)
             .map((item: any[]) => Number(item[1]) || 0);
         }
-        // Fallback if no data
+ 
         if (newCategories.length === 0) {
           newCategories = chartCategories;
           newSalesData = new Array(7).fill(0);
         }
+
         setSalesData(newSalesData);
         setChartCategories(newCategories);
-
-        // Handle earnings
+ 
         setEarnings(Number(amountRes) || 0);
-
-        // Handle counts
+ 
         setServicesCount(Array.isArray(serviceRes) ? serviceRes.length : 0);
         setProducersCount(Array.isArray(producerRes) ? producerRes.length : 0);
       } catch (err) {
@@ -171,6 +168,7 @@ export default function Report() {
             />
           </div>
         </div>
+
         {/* Filter Panel */}
         <div className="p-5 bg-white border border-gray-200 rounded-2xl dark:bg-white/[0.03] dark:border-white/[0.05]">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -228,6 +226,8 @@ export default function Report() {
           </div>
           {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
         </div>
+
+        {/* Table Section - Ref is already scoped to just the card with title and table */}
         <div ref={reportRef}>
           <ComponentCard title={`${appliedCategory} Report (${appliedStartDate} to ${appliedEndDate})`}>
             {renderTable()}

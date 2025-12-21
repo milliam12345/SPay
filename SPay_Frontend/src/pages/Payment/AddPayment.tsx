@@ -8,7 +8,7 @@ import Label from "../../components/form/Label";
 import Button from "../../components/ui/button/Button";
 import { EPayment } from "../../types";
 import paymentService from "../ServicesImpl/paymentService";
-import producerService from "../ServicesImpl/producerService"; // Adjust path as needed
+import producerService from "../ServicesImpl/producerService";  
 import { Producer, Services } from "../../types";
 
 export default function AddPayment() {

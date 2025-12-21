@@ -8,14 +8,77 @@ import Label from "../../components/form/Label";
 import Button from "../../components/ui/button/Button";
 import { ERole, EProvinceState, EDistrictState, ESectorState } from "../../types";
 import userService from "../ServicesImpl/userService";
-import locationService from "../ServicesImpl/locationService";
 
-const PROVINCES: EProvinceState[] = [
-    "KIGALI",
-    "WESTERN",
-    "EASTERN",
-    "NORTHERN",
-    "SOUTHERN"
+const PROVINCES: EProvinceState[] = ["KIGALI", "SOUTHERN"];
+
+const districtsByProvince: Record<EProvinceState, EDistrictState[]> = {
+  KIGALI: ["GASABO", "KICUKIRO"],
+  SOUTHERN: ["HUYE"],
+};
+
+const sectorsByProvinceDistrict: Record<string, ESectorState[]> = {
+  "KIGALI-KICUKIRO": ["NIBOYE"],
+  "KIGALI-GASABO": ["NDERA", "RUSORORO"],
+  "SOUTHERN-HUYE": ["HUY_NGOMA", "SIMBI"],
+};
+
+const cellsByProvinceDistrictSector: Record<string, string[]> = {
+  "KIGALI-KICUKIRO-NIBOYE": ["KAGARAMA"],
+  "KIGALI-GASABO-NDERA": ["MASORO"],
+  "KIGALI-GASABO-RUSORORO": ["KABUYE"],
+  "SOUTHERN-HUYE-HUY_NGOMA": ["NGOMA1"],
+  "SOUTHERN-HUYE-SIMBI": ["Simbi 1"],
+};
+
+const villagesByProvinceDistrictSectorCell: Record<string, string[]> = {
+  "KIGALI-KICUKIRO-NIBOYE-KAGARAMA": ["KAMABUYE"],
+  "KIGALI-GASABO-NDERA-MASORO": ["MASORO"],
+  "KIGALI-GASABO-RUSORORO-KABUYE": ["MABUYE"],
+  "SOUTHERN-HUYE-HUY_NGOMA-NGOMA1": ["NGOMA2"],
+  "SOUTHERN-HUYE-SIMBI-Simbi 1": ["Simbi 1"],
+};
+
+const locations = [
+  {
+    id: "0fa1ee23-9a8a-47ca-9b97-92a6c8faad05",
+    provinceState: "KIGALI",
+    districtState: "KICUKIRO",
+    sectorState: "NIBOYE",
+    cell: "KAGARAMA",
+    village: "KAMABUYE",
+  },
+  {
+    id: "24fb1303-d6ee-4815-90b8-570b74061841",
+    provinceState: "SOUTHERN",
+    districtState: "HUYE",
+    sectorState: "HUY_NGOMA",
+    cell: "NGOMA1",
+    village: "NGOMA2",
+  },
+  {
+    id: "b871cc4b-7b5a-427e-9bdd-2cb9ece6e596",
+    provinceState: "KIGALI",
+    districtState: "GASABO",
+    sectorState: "NDERA",
+    cell: "MASORO",
+    village: "MASORO",
+  },
+  {
+    id: "dc6be33b-9308-475b-bf9c-6743ead3fd67",
+    provinceState: "KIGALI",
+    districtState: "GASABO",
+    sectorState: "RUSORORO",
+    cell: "KABUYE",
+    village: "MABUYE",
+  },
+  {
+    id: "ef7d6bc4-0304-4fc8-910d-d38640b5d84a",
+    provinceState: "SOUTHERN",
+    districtState: "HUYE",
+    sectorState: "SIMBI",
+    cell: "Simbi 1",
+    village: "Simbi 1",
+  },
 ];
 
 export default function AddUsers() {
@@ -28,69 +91,90 @@ export default function AddUsers() {
   const [province, setProvince] = useState<EProvinceState>("");
   const [district, setDistrict] = useState<EDistrictState>("");
   const [sector, setSector] = useState<ESectorState>("");
-  const [cell, setCell] = useState("");
-  const [village, setVillage] = useState("");
+  const [cell, setCell] = useState<string>("");
+  const [village, setVillage] = useState<string>("");
   const [districts, setDistricts] = useState<EDistrictState[]>([]);
   const [sectors, setSectors] = useState<ESectorState[]>([]);
+  const [cells, setCells] = useState<string[]>([]);
+  const [villages, setVillages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadingDistricts, setLoadingDistricts] = useState(false);
-  const [loadingSectors, setLoadingSectors] = useState(false);
-
-  const fetchDistricts = async (prov: EProvinceState) => {
-    if (!prov) return;
-    try {
-      setLoadingDistricts(true);
-      const response = await locationService.getDistrictsByProvince(prov);
-      setDistricts(response || []);
-    } catch (err) {
-      console.error("Failed to fetch districts");
-    } finally {
-      setLoadingDistricts(false);
-    }
-  };
-
-  const fetchSectors = async (dist: EDistrictState) => {
-    if (!dist) return;
-    try {
-      setLoadingSectors(true);
-      const response = await locationService.getSectorByDistrict(dist);
-      setSectors(response || []);
-    } catch (err) {
-      console.error("Failed to fetch sectors");
-    } finally {
-      setLoadingSectors(false);
-    }
-  };
 
   useEffect(() => {
     setDistricts([]);
     setDistrict("");
     setSectors([]);
     setSector("");
+    setCells([]);
+    setCell("");
+    setVillages([]);
+    setVillage("");
   }, [province]);
 
   useEffect(() => {
     setSectors([]);
     setSector("");
+    setCells([]);
+    setCell("");
+    setVillages([]);
+    setVillage("");
   }, [district]);
 
   useEffect(() => {
+    setCells([]);
+    setCell("");
+    setVillages([]);
+    setVillage("");
+  }, [sector]);
+
+  useEffect(() => {
+    setVillages([]);
+    setVillage("");
+  }, [cell]);
+
+  useEffect(() => {
     if (province) {
-      fetchDistricts(province);
+      setDistricts(districtsByProvince[province] || []);
     }
   }, [province]);
 
   useEffect(() => {
-    if (district) {
-      fetchSectors(district);
+    if (district && province) {
+      const key = `${province}-${district}`;
+      setSectors(sectorsByProvinceDistrict[key] || []);
     }
-  }, [district]);
+  }, [district, province]);
+
+  useEffect(() => {
+    if (sector && district && province) {
+      const key = `${province}-${district}-${sector}`;
+      setCells(cellsByProvinceDistrictSector[key] || []);
+    }
+  }, [sector, district, province]);
+
+  useEffect(() => {
+    if (cell && sector && district && province) {
+      const key = `${province}-${district}-${sector}-${cell}`;
+      setVillages(villagesByProvinceDistrictSectorCell[key] || []);
+    }
+  }, [cell, sector, district, province]);
 
   const handleSave = async () => {
     if (!names || !email || !phone || !password || !province || !district || !sector || !cell || !village) {
       setError("All fields are required");
+      return;
+    }
+    const selectedLocation = locations.find(
+      (loc) =>
+        loc.provinceState === province &&
+        loc.districtState === district &&
+        loc.sectorState === sector &&
+        loc.cell === cell &&
+        loc.village === village
+    );
+    if (!selectedLocation) {
+      setError("Invalid location selection");
       return;
     }
     try {
@@ -104,12 +188,8 @@ export default function AddUsers() {
         password,
         role,
         location: {
-          provinceState: province,
-          districtState: district,
-          sectorState: sector,
-          cell,
-          village
-        }
+          id: selectedLocation.id,
+        },
       };
       await userService.createUser(userData);
       setSaved(true);
@@ -122,21 +202,24 @@ export default function AddUsers() {
     }
   };
 
-  const isFormValid = names !== "" && email !== "" && phone !== "" && password !== "" && province !== "" && district !== "" && sector !== "" && cell !== "" && village !== "";
+  const isFormValid =
+    names !== "" &&
+    email !== "" &&
+    phone !== "" &&
+    password !== "" &&
+    province !== "" &&
+    district !== "" &&
+    sector !== "" &&
+    cell !== "" &&
+    village !== "";
 
   return (
     <div>
-      <PageMeta
-        title="Add User | SPay"
-        description="Add new user"
-      />
+      <PageMeta title="Add User | SPay" description="Add new user" />
       <PageBreadcrumb pageTitle="Add User" />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="space-y-6">
-          <ComponentCard
-            title="Add User"
-            desc="Enter user details"
-          >
+          <ComponentCard title="Add User" desc="Enter user details">
             {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
             <div className="space-y-5 sm:space-y-6">
               <div>
@@ -224,7 +307,9 @@ export default function AddUsers() {
                   >
                     <option value="">Select Province</option>
                     {PROVINCES.map((prov) => (
-                      <option key={prov} value={prov}>{prov}</option>
+                      <option key={prov} value={prov}>
+                        {prov}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -240,16 +325,17 @@ export default function AddUsers() {
                       setSaved(false);
                       setError(null);
                     }}
-                    disabled={loadingDistricts || !province || districts.length === 0}
+                    disabled={!province || districts.length === 0}
                     className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
                   >
                     <option value="">Select District</option>
                     {districts.map((dist) => (
-                      <option key={dist} value={dist}>{dist}</option>
+                      <option key={dist} value={dist}>
+                        {dist}
+                      </option>
                     ))}
                   </select>
                 </div>
-                {loadingDistricts && <p className="text-blue-500 text-xs mt-1">Loading districts...</p>}
               </div>
               <div>
                 <Label>Sector</Label>
@@ -262,42 +348,63 @@ export default function AddUsers() {
                       setSaved(false);
                       setError(null);
                     }}
-                    disabled={loadingSectors || !district || sectors.length === 0}
+                    disabled={!district || sectors.length === 0}
                     className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
                   >
                     <option value="">Select Sector</option>
                     {sectors.map((sec) => (
-                      <option key={sec} value={sec}>{sec}</option>
+                      <option key={sec} value={sec}>
+                        {sec}
+                      </option>
                     ))}
                   </select>
                 </div>
-                {loadingSectors && <p className="text-blue-500 text-xs mt-1">Loading sectors...</p>}
               </div>
               <div>
                 <Label>Cell</Label>
-                <Input
-                  type="text"
-                  value={cell}
-                  onChange={(e) => {
-                    setCell(e.target.value);
-                    setSaved(false);
-                    setError(null);
-                  }}
-                  placeholder="Enter cell"
-                />
+                <div className="relative z-20 bg-transparent dark:bg-form-input">
+                  <select
+                    value={cell}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCell(val);
+                      setSaved(false);
+                      setError(null);
+                    }}
+                    disabled={!sector || cells.length === 0}
+                    className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
+                  >
+                    <option value="">Select Cell</option>
+                    {cells.map((cel) => (
+                      <option key={cel} value={cel}>
+                        {cel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div>
                 <Label>Village</Label>
-                <Input
-                  type="text"
-                  value={village}
-                  onChange={(e) => {
-                    setVillage(e.target.value);
-                    setSaved(false);
-                    setError(null);
-                  }}
-                  placeholder="Enter village"
-                />
+                <div className="relative z-20 bg-transparent dark:bg-form-input">
+                  <select
+                    value={village}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setVillage(val);
+                      setSaved(false);
+                      setError(null);
+                    }}
+                    disabled={!cell || villages.length === 0}
+                    className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
+                  >
+                    <option value="">Select Village</option>
+                    {villages.map((vil) => (
+                      <option key={vil} value={vil}>
+                        {vil}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="pt-4">
                 <Button
@@ -310,9 +417,7 @@ export default function AddUsers() {
                   {saving ? "Saving..." : "Save User"}
                 </Button>
                 {saved && (
-                  <p className="text-green-600 text-sm mt-2">
-                    User saved successfully!
-                  </p>
+                  <p className="text-green-600 text-sm mt-2">User saved successfully!</p>
                 )}
                 <Button
                   onClick={() => navigate("/users")}

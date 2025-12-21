@@ -1,25 +1,41 @@
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import PageMeta from "../../components/common/PageMeta";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import ComponentCard from "../../components/common/ComponentCard";
 import Input from "../../components/form/input/InputField";
 import Label from "../../components/form/Label";
 import Button from "../../components/ui/button/Button";
 import producerService from "../ServicesImpl/producerService";
-
+import  serviceFoProducer from "../ServicesImpl/servicesService";
+import { Services } from "../../types";
 
 export default function AddProducer() {
   const navigate = useNavigate();
   const [names, setNames] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [allServices, setAllServices] = useState<Services[]>([]);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [namesError, setNamesError] = useState(false);
   const [emailError, setEmailError] = useState(false);
   const [phoneError, setPhoneError] = useState(false);
+  const [servicesError, setServicesError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        const services = await serviceFoProducer.getAllServices();
+        setAllServices(services || []);
+      } catch (err) {
+        console.error("Failed to fetch services");
+      }
+    };
+    fetchServices();
+  }, []);
 
   const validateNames = (value: string) => {
     setNamesError(value.trim().length === 0);
@@ -36,7 +52,7 @@ export default function AddProducer() {
   };
 
   const handleSave = async () => {
-    if (namesError || emailError || phoneError || !names || !email || !phone) {
+    if (namesError || emailError || phoneError || servicesError || !names || !email || !phone || selectedServices.length === 0) {
       setError("Please fix the errors in the form");
       return;
     }
@@ -44,9 +60,14 @@ export default function AddProducer() {
       setSaving(true);
       setError(null);
       setSaved(false);
-      const producerData = { names: names.trim(), email: email.trim(), phoneNumber: phone.trim() };
+      const producerData = { 
+        names: names.trim(), 
+        email: email.trim(), 
+        phoneNumber: phone.trim(),
+        services: selectedServices.map(serviceId => ({ id: serviceId }))
+      };
       await producerService.createProducer(producerData);
-      setSaved(true); 
+      setSaved(true);
       setTimeout(() => navigate("/producer"), 1500);
     } catch (err) {
       setError("Failed to save producer");
@@ -56,7 +77,7 @@ export default function AddProducer() {
     }
   };
 
-  const isFormValid = !namesError && !emailError && !phoneError && names !== "" && email !== "" && phone !== "";
+  const isFormValid = !namesError && !emailError && !phoneError && !servicesError && names !== "" && email !== "" && phone !== "" && selectedServices.length > 0;
 
   return (
     <div>
@@ -118,8 +139,32 @@ export default function AddProducer() {
                     setError(null);
                   }}
                   placeholder="Enter phone number"
-                  hint={phoneError ? "Enter a valid phone number (10 digits)." : ""}
+                  hint={phoneError ? "Enter a valid phone number (e.g., +250780000999)." : ""}
                 />
+              </div>
+              <div>
+                <Label>Services</Label>
+                <div className="relative z-20 bg-transparent dark:bg-form-input">
+                  <select
+                    multiple
+                    value={selectedServices}
+                    onChange={(e) => {
+                      const options = Array.from(e.target.selectedOptions, (option: HTMLOptionElement) => option.value);
+                      setSelectedServices(options);
+                      setServicesError(options.length === 0);
+                      setSaved(false);
+                      setError(null);
+                    }}
+                    className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 h-32"
+                  >
+                    {allServices.map((service) => (
+                      <option key={service.id} value={service.id}>
+                        {service.names}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {servicesError && <p className="text-red-500 text-xs mt-1">At least one service is required.</p>}
               </div>
               <div className="pt-4">
                 <Button

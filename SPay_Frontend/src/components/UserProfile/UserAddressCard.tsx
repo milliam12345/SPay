@@ -7,14 +7,6 @@ import Label from "../form/Label";
 import locationService from "../../pages/ServicesImpl/locationService";
 import { EProvinceState, EDistrictState, ESectorState, Location } from "../../types";
 
-const PROVINCES: EProvinceState[] = [
-    "KIGALI",
-    "WESTERN",
-    "EASTERN",
-    "NORTHERN",
-    "SOUTHERN"
-];
-
 interface UserAddressCardProps {
   location: Location;
   onUpdate: (location: Location) => Promise<void>;
@@ -27,86 +19,128 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
   const [sector, setSector] = useState<ESectorState>(location.sectorState || "");
   const [cell, setCell] = useState(location.cell || "");
   const [village, setVillage] = useState(location.village || "");
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [provinces, setProvinces] = useState<EProvinceState[]>([]);
   const [districts, setDistricts] = useState<EDistrictState[]>([]);
   const [sectors, setSectors] = useState<ESectorState[]>([]);
+  const [cells, setCells] = useState<string[]>([]);
+  const [villages, setVillages] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
-  const [loadingDistricts, setLoadingDistricts] = useState(false);
-  const [loadingSectors, setLoadingSectors] = useState(false);
+  const [loadingLocations, setLoadingLocations] = useState(false);
 
-  const fetchDistricts = async (prov: EProvinceState) => {
-    if (!prov) return;
+  const fetchLocations = async () => {
     try {
-      setLoadingDistricts(true);
-      const response = await locationService.getDistrictsByProvince(prov);
-      setDistricts(response || []);
+      setLoadingLocations(true);
+      const response = await locationService.getAllLocations();
+      const activeLocations = response.filter((loc: Location) => loc.active === true) || [];
+      setLocations(activeLocations);
     } catch (err) {
-      console.error("Failed to fetch districts");
     } finally {
-      setLoadingDistricts(false);
+      setLoadingLocations(false);
     }
   };
 
-  const fetchSectors = async (dist: EDistrictState) => {
-    if (!dist) return;
-    try {
-      setLoadingSectors(true);
-      const response = await locationService.getSectorByDistrict(dist);
-      setSectors(response || []);
-    } catch (err) {
-      console.error("Failed to fetch sectors");
-    } finally {
-      setLoadingSectors(false);
+  const updateOptions = () => {
+    const activeLocations = locations.filter(l => l.active === true);
+    const uniqueProvinces = [...new Set(activeLocations.map(l => l.provinceState))].sort() as EProvinceState[];
+    setProvinces(uniqueProvinces);
+
+    if (province) {
+      const filtered = activeLocations.filter(l => l.provinceState === province);
+      const uniqueDistricts = [...new Set(filtered.map(l => l.districtState))].sort();
+      setDistricts(uniqueDistricts);
+    } else {
+      setDistricts([]);
+    }
+
+    if (province && district) {
+      const filtered = activeLocations.filter(l => l.provinceState === province && l.districtState === district);
+      const uniqueSectors = [...new Set(filtered.map(l => l.sectorState))].sort();
+      setSectors(uniqueSectors);
+    } else {
+      setSectors([]);
+    }
+
+    if (province && district && sector) {
+      const filtered = activeLocations.filter(l => l.provinceState === province && l.districtState === district && l.sectorState === sector);
+      const uniqueCells = [...new Set(filtered.map(l => l.cell))].sort();
+      setCells(uniqueCells);
+    } else {
+      setCells([]);
+    }
+
+    if (province && district && sector && cell) {
+      const filtered = activeLocations.filter(l => l.provinceState === province && l.districtState === district && l.sectorState === sector && l.cell === cell);
+      const uniqueVillages = [...new Set(filtered.map(l => l.village))].sort();
+      setVillages(uniqueVillages);
+    } else {
+      setVillages([]);
     }
   };
 
   useEffect(() => {
-    setDistricts([]);
-    setDistrict("");
-    setSectors([]);
-    setSector("");
-  }, [province]);
-
-  useEffect(() => {
-    setSectors([]);
-    setSector("");
-  }, [district]);
-
-  useEffect(() => {
-    if (province) {
-      fetchDistricts(province);
-    }
-  }, [province]);
-
-  useEffect(() => {
-    if (district) {
-      fetchSectors(district);
-    }
-  }, [district]);
-
-  useEffect(() => {
-    if (province) {
-      fetchDistricts(province);
-    }
-    if (district) {
-      fetchSectors(district);
-    }
+    fetchLocations();
   }, []);
+
+  useEffect(() => {
+    if (locations.length > 0) {
+      updateOptions();
+      const matchingLoc = locations.find(l => l.id === location.id);
+      if (matchingLoc) {
+        setProvince(matchingLoc.provinceState);
+        setDistrict(matchingLoc.districtState);
+        setSector(matchingLoc.sectorState);
+        setCell(matchingLoc.cell);
+        setVillage(matchingLoc.village);
+      }
+    }
+  }, [locations, location.id]);
+
+  useEffect(() => {
+    setDistrict("");
+    setSector("");
+    setCell("");
+    setVillage("");
+    updateOptions();
+  }, [province]);
+
+  useEffect(() => {
+    setSector("");
+    setCell("");
+    setVillage("");
+    updateOptions();
+  }, [district]);
+
+  useEffect(() => {
+    setCell("");
+    setVillage("");
+    updateOptions();
+  }, [sector]);
+
+  useEffect(() => {
+    setVillage("");
+    updateOptions();
+  }, [cell]);
+
+  const activeLocations = locations.filter(l => l.active === true);
 
   const handleSave = async () => {
     if (!province || !district || !sector || !cell || !village) return;
     setEditing(true);
     try {
-      const updatedLocation: Location = {
-        provinceState: province,
-        districtState: district,
-        sectorState: sector,
-        cell,
-        village
-      };
+      const updatedLocation = activeLocations.find(
+        l => l.provinceState === province &&
+             l.districtState === district &&
+             l.sectorState === sector &&
+             l.cell === cell &&
+             l.village === village
+      );
+      if (!updatedLocation) {
+        return;
+      }
       await onUpdate(updatedLocation);
       closeModal();
     } catch (err) {
-      console.error("Failed to update location");
     } finally {
       setEditing(false);
     }
@@ -193,7 +227,7 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
               Edit Address
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Update your location details.
+              Select location details from database.
             </p>
           </div>
           <form className="flex flex-col">
@@ -205,10 +239,11 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
                     <select
                       value={province}
                       onChange={(e) => setProvince(e.target.value as EProvinceState)}
-                      className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500"
+                      disabled={loadingLocations}
+                      className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
                     >
                       <option value="">Select Province</option>
-                      {PROVINCES.map((prov) => (
+                      {provinces.map((prov) => (
                         <option key={prov} value={prov}>{prov}</option>
                       ))}
                     </select>
@@ -220,7 +255,7 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
                     <select
                       value={district}
                       onChange={(e) => setDistrict(e.target.value as EDistrictState)}
-                      disabled={loadingDistricts || !province || districts.length === 0}
+                      disabled={loadingLocations || !province || districts.length === 0}
                       className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
                     >
                       <option value="">Select District</option>
@@ -229,7 +264,6 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
                       ))}
                     </select>
                   </div>
-                  {loadingDistricts && <p className="text-blue-500 text-xs mt-1">Loading districts...</p>}
                 </div>
                 <div>
                   <Label>Sector</Label>
@@ -237,7 +271,7 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
                     <select
                       value={sector}
                       onChange={(e) => setSector(e.target.value as ESectorState)}
-                      disabled={loadingSectors || !district || sectors.length === 0}
+                      disabled={loadingLocations || !district || sectors.length === 0}
                       className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
                     >
                       <option value="">Select Sector</option>
@@ -246,23 +280,38 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
                       ))}
                     </select>
                   </div>
-                  {loadingSectors && <p className="text-blue-500 text-xs mt-1">Loading sectors...</p>}
                 </div>
                 <div>
                   <Label>Cell</Label>
-                  <Input 
-                    type="text" 
-                    value={cell}
-                    onChange={(e) => setCell(e.target.value)}
-                  />
+                  <div className="relative z-20 bg-transparent dark:bg-form-input">
+                    <select
+                      value={cell}
+                      onChange={(e) => setCell(e.target.value)}
+                      disabled={loadingLocations || !sector || cells.length === 0}
+                      className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
+                    >
+                      <option value="">Select Cell</option>
+                      {cells.map((cel) => (
+                        <option key={cel} value={cel}>{cel}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div className="lg:col-span-2">
                   <Label>Village</Label>
-                  <Input 
-                    type="text" 
-                    value={village}
-                    onChange={(e) => setVillage(e.target.value)}
-                  />
+                  <div className="relative z-20 bg-transparent dark:bg-form-input">
+                    <select
+                      value={village}
+                      onChange={(e) => setVillage(e.target.value)}
+                      disabled={loadingLocations || !cell || villages.length === 0}
+                      className="relative z-20 w-full px-5 py-3 transition-all duration-300 bg-transparent border rounded-lg appearance-none outline-none border-gray-200 dark:border-gray-800 text-gray-800 dark:text-white/90 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:focus:border-blue-500 disabled:opacity-50"
+                    >
+                      <option value="">Select Village</option>
+                      {villages.map((vil) => (
+                        <option key={vil} value={vil}>{vil}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
@@ -270,7 +319,7 @@ export default function UserAddressCard({ location, onUpdate }: UserAddressCardP
               <Button size="sm" variant="outline" onClick={closeModal}>
                 Close
               </Button>
-              <Button size="sm" onClick={handleSave} disabled={editing}>
+              <Button size="sm" onClick={handleSave} disabled={editing || !village}>
                 {editing ? "Saving..." : "Save Changes"}
               </Button>
             </div>

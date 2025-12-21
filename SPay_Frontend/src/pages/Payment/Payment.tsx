@@ -124,7 +124,7 @@ export default function PaymentPage({ hideActions, hideAddButton, startDate, end
       header: "Nbr Services",
       render: (item) => (
         <span className="text-gray-500 text-theme-sm dark:text-gray-400">
-          {item.nbrServices}
+          {item.nbrService}
         </span>
       ),
     },

@@ -16,9 +16,9 @@ public class UserDto extends AbstractCommonEntityDto {
     private String names;
     @Email(message = "Invalid Email Format")
     private String email;
-    @NotBlank(message = "Password is required")
     private String password;
     private String phoneNumber;
     private ERole role;
     private Location location;
+    private String otp;
 }
